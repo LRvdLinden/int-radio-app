@@ -20,11 +20,10 @@ enum StationNameKey {
         return String(String.UnicodeScalarView(scalars)).lowercased()
     }
 
-    /// Letter of cijfer (Unicode-categorieën L* en N*)
+    /// Letter of cijfer (Unicode-categorieën L* en Nd, zoals `normalize_station_name` in tools/station_names.py)
     static func isAlnum(_ sc: Unicode.Scalar) -> Bool {
         switch sc.properties.generalCategory {
-        case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
-             .decimalNumber, .letterNumber, .otherNumber:
+        case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter, .decimalNumber:
             return true
         default:
             return false
