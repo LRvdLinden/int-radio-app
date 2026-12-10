@@ -89,6 +89,7 @@ import nl.lrvdlinden.tunr.data.Library
 import nl.lrvdlinden.tunr.data.RadioBrowser
 import nl.lrvdlinden.tunr.data.Station
 import nl.lrvdlinden.tunr.player.RadioController
+import nl.lrvdlinden.tunr.ui.CastButton
 import nl.lrvdlinden.tunr.ui.CircleIconButton
 import nl.lrvdlinden.tunr.ui.EqualizerBars
 import nl.lrvdlinden.tunr.ui.LivePill
@@ -246,7 +247,7 @@ fun PlayerScreen(onClose: () -> Unit) {
                 Text(stringResource(R.string.now_playing).uppercase(), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp,
                     fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                 Spacer(Modifier.weight(1f))
-                if (!Device.isTV) Spacer(Modifier.size(44.dp))
+                if (!Device.isTV) Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { CastButton() }
             }
             // speler vult het scherm; daaronder (scrollen of D-pad omlaag) "Vergelijkbare zenders" (SPEC §4)
             BoxWithConstraints(Modifier.fillMaxSize()) {

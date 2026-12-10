@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import androidx.media3.cast.CastPlayer
+import androidx.media3.cast.SessionAvailabilityListener
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
@@ -40,6 +42,8 @@ import nl.lrvdlinden.tunr.Brand
 import nl.lrvdlinden.tunr.LocaleHelper
 import nl.lrvdlinden.tunr.MainActivity
 import nl.lrvdlinden.tunr.R
+import nl.lrvdlinden.tunr.cast.CastSupport
+import nl.lrvdlinden.tunr.cast.TunrMediaItemConverter
 import nl.lrvdlinden.tunr.data.IconMap
 import nl.lrvdlinden.tunr.data.LogoSources
 import nl.lrvdlinden.tunr.data.Artwork
@@ -64,6 +68,10 @@ class PlaybackService : MediaLibraryService() {
 
     private var session: MediaLibrarySession? = null
     private lateinit var exo: ExoPlayer
+    /** Chromecast (null op tv of zonder Play-services) */
+    private var cast: CastPlayer? = null
+    /** De speler die nu afspeelt: [exo] of, tijdens een Cast-sessie, [cast] */
+    private lateinit var player: Player
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     /** Per uuid: al eens opnieuw geprobeerd met `url` */
@@ -97,6 +105,7 @@ class PlaybackService : MediaLibraryService() {
             .setSeekForwardIncrementMs(SEEK_FORWARD_MS)
             .build()
         exo.addListener(listener)
+        player = exo
 
         val open = PendingIntent.getActivity(
             this, 0,
@@ -108,6 +117,49 @@ class PlaybackService : MediaLibraryService() {
             // kleine logo's gecentreerd op hun eigen achtergrond i.p.v. opgerekt (SPEC §1, LogoLook)
             .setBitmapLoader(LogoBitmapLoader(this))
             .build()
+        setUpCast()
+    }
+
+    // MARK: Chromecast (Media3 CastPlayer; wisselen tussen ExoPlayer en CastPlayer, sessie en melding blijven)
+
+    private fun setUpCast() {
+        val ctx = CastSupport.castContext(this) ?: return
+        val cp = runCatching { CastPlayer(ctx, TunrMediaItemConverter()) }.getOrNull() ?: return
+        cast = cp
+        cp.addListener(listener)
+        cp.setSessionAvailabilityListener(object : SessionAvailabilityListener {
+            override fun onCastSessionAvailable() = switchTo(cp)
+            override fun onCastSessionUnavailable() = switchTo(exo)
+        })
+        if (cp.isCastSessionAvailable) switchTo(cp)
+    }
+
+    /** Afspelen overzetten naar [target] (zelfde wachtrij, positie bij afleveringen, afspelen/pauze) */
+    private fun switchTo(target: Player) {
+        val from = player
+        if (from === target) return
+        saveEpisodeProgress()
+        val count = from.mediaItemCount
+        val items = (0 until count).map { from.getMediaItemAt(it) }.map { item ->
+            // terug naar het toestel: de volledige items (met reserve-URL en extras) uit de caches
+            if (target === exo) {
+                episodeIdOf(item.mediaId)?.let { id -> EpisodeCache[id]?.toMediaItem() }
+                    ?: StationCache[item.mediaId]?.toMediaItem() ?: item
+            } else item
+        }
+        val index = from.currentMediaItemIndex.coerceAtLeast(0)
+        val episode = isEpisodeId(from.currentMediaItem?.mediaId)
+        val position = if (episode) from.currentPosition.coerceAtLeast(0L) else C.TIME_UNSET
+        val playWhenReady = from.playWhenReady
+        player = target
+        lastEpisode = null
+        runCatching { from.stop(); from.clearMediaItems() }
+        if (items.isNotEmpty()) {
+            target.setMediaItems(items, index.coerceIn(0, items.size - 1), position)
+            target.playWhenReady = playWhenReady
+            target.prepare()
+        }
+        session?.player = RadioPlayer(target)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
@@ -121,10 +173,11 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         saveEpisodeProgress()
         scope.cancel()
-        session?.run {
-            player.release()
-            release()
-        }
+        cast?.setSessionAvailabilityListener(null)
+        cast?.release()
+        cast = null
+        session?.release()
+        exo.release()
         session = null
         super.onDestroy()
     }
@@ -155,7 +208,7 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             // Gestopt (wachtrij leeg): de volgende keer dezelfde zender weer tellen
-            if (playbackState == Player.STATE_IDLE && exo.mediaItemCount == 0) lastCounted = null
+            if (playbackState == Player.STATE_IDLE && player.mediaItemCount == 0) lastCounted = null
             // Laatste aflevering van de lijst afgelopen: beluisterd
             if (playbackState == Player.STATE_ENDED) {
                 currentEpisode()?.let { Library.markFinished(it, true) }
@@ -195,7 +248,7 @@ class PlaybackService : MediaLibraryService() {
     private var lastEpisodePos: Long = 0L
     private var lastEpisodeDur: Long = 0L
 
-    private fun currentEpisode(): Episode? = episodeIdOf(exo.currentMediaItem?.mediaId)?.let { EpisodeCache[it] }
+    private fun currentEpisode(): Episode? = episodeIdOf(player.currentMediaItem?.mediaId)?.let { EpisodeCache[it] }
 
     /** Elke seconde de positie bijhouden, elke 10 s bewaren */
     private fun startProgressTicker() {
@@ -206,8 +259,8 @@ class PlaybackService : MediaLibraryService() {
                 val ep = currentEpisode()
                 if (ep != null) {
                     lastEpisode = ep
-                    lastEpisodePos = exo.currentPosition
-                    lastEpisodeDur = exo.duration.takeIf { it > 0 } ?: ep.durationMs
+                    lastEpisodePos = player.currentPosition
+                    lastEpisodeDur = player.duration.takeIf { it > 0 } ?: ep.durationMs
                     if (++ticks % 10 == 0) Library.saveProgress(ep, lastEpisodePos, lastEpisodeDur)
                 }
                 delay(1_000)
@@ -217,9 +270,9 @@ class PlaybackService : MediaLibraryService() {
 
     private fun saveEpisodeProgress() {
         val ep = currentEpisode() ?: return
-        val dur = exo.duration.takeIf { it > 0 } ?: ep.durationMs
-        Library.saveProgress(ep, exo.currentPosition, dur)
-        lastEpisode = ep; lastEpisodePos = exo.currentPosition; lastEpisodeDur = dur
+        val dur = player.duration.takeIf { it > 0 } ?: ep.durationMs
+        Library.saveProgress(ep, player.currentPosition, dur)
+        lastEpisode = ep; lastEpisodePos = player.currentPosition; lastEpisodeDur = dur
     }
 
     private var seekButtonsShown = false
@@ -253,7 +306,7 @@ class PlaybackService : MediaLibraryService() {
         updateSeekButtons(newId != null)
         // Snelheid: afleveringen met de gekozen snelheid, radio altijd 1×
         val speed = if (newId != null) Library.playbackSpeed.value else 1f
-        if (exo.playbackParameters.speed != speed) exo.setPlaybackSpeed(speed)
+        if (player.playbackParameters.speed != speed) player.setPlaybackSpeed(speed)
         if (newId == null) { lastEpisode = null; return }
         val ep = EpisodeCache[newId]
         if (ep == null) { lastEpisode = null; return }
@@ -263,8 +316,8 @@ class PlaybackService : MediaLibraryService() {
         lastEpisodeDur = ep.durationMs
         // Hervatten waar je was (half beluisterd); beluisterde afleveringen beginnen opnieuw
         val saved = Library.progressOf(ep.id)
-        if (saved != null && saved.inProgress && exo.currentPosition < 2_000) {
-            exo.seekTo(saved.positionMs)
+        if (saved != null && saved.inProgress && player.currentPosition < 2_000) {
+            player.seekTo(saved.positionMs)
             lastEpisodePos = saved.positionMs
         }
     }
@@ -273,7 +326,7 @@ class PlaybackService : MediaLibraryService() {
     private fun onIcyTitle(raw: String?) {
         if (raw == lastIcy) return
         lastIcy = raw
-        val item = exo.currentMediaItem ?: return
+        val item = player.currentMediaItem ?: return
         if (isEpisodeId(item.mediaId)) return // afleveringen houden hun eigen titel
         val station = StationCache[item.mediaId]
         val name = station?.displayName ?: item.mediaMetadata.station?.toString() ?: ""
@@ -286,8 +339,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun updateNowPlaying(mediaId: String, station: Station?, np: NowPlaying?, art: String?) {
-        val index = exo.currentMediaItemIndex
-        val item = exo.currentMediaItem ?: return
+        val index = player.currentMediaItemIndex
+        val item = player.currentMediaItem ?: return
         if (item.mediaId != mediaId) return
         val old = item.mediaMetadata
         val extras = Bundle(old.extras ?: Bundle()).apply {
@@ -308,7 +361,7 @@ class PlaybackService : MediaLibraryService() {
             .setExtras(extras)
             .build()
         // Zelfde stream-URI: ExoPlayer werkt alleen de metadata bij, zonder het afspelen te onderbreken
-        exo.replaceMediaItem(index, item.buildUpon().setMediaMetadata(meta).build())
+        player.replaceMediaItem(index, item.buildUpon().setMediaMetadata(meta).build())
     }
 
     // MARK: Android Auto / mediabrowsers

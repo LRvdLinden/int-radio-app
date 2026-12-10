@@ -113,6 +113,13 @@ dependencies {
     implementation("androidx.media3:media3-datasource-okhttp:$media3")
     implementation("androidx.media3:media3-session:$media3")
 
+    // Chromecast: Media3 CastPlayer (Default Media Receiver) + Cast-knop (MediaRouteButton, vraagt AppCompat-thema)
+    implementation("androidx.media3:media3-cast:$media3")
+    implementation("com.google.android.gms:play-services-cast-framework:21.5.0")
+    implementation("androidx.mediarouter:mediarouter:1.7.0")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
+
     // Wereldkaart (OpenStreetMap-tegels van CARTO, geen sleutel)
     implementation("org.osmdroid:osmdroid-android:6.1.20")
 }

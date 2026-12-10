@@ -48,6 +48,11 @@
             </intent-filter>
         </service>
 
+        <!-- Chromecast (Default Media Receiver), zie cast/CastOptionsProvider.kt -->
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="nl.lrvdlinden.tunr.cast.CastOptionsProvider" />
+
         <!-- Android Auto: media-app -->
         <meta-data
             android:name="com.google.android.gms.car.application"

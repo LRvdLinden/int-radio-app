@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -19,7 +18,8 @@ import nl.lrvdlinden.tunr.ui.ScreenshotMode
 import nl.lrvdlinden.tunr.ui.TunrRoot
 import nl.lrvdlinden.tunr.ui.TunrTheme
 
-class MainActivity : ComponentActivity() {
+/** FragmentActivity (i.p.v. ComponentActivity): de Cast-knop (MediaRouteButton) toont zijn kiezer als DialogFragment */
+class MainActivity : androidx.fragment.app.FragmentActivity() {
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* mediamelding: mag ook zonder */ }

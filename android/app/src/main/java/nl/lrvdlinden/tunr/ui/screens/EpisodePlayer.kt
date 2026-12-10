@@ -213,6 +213,7 @@ fun EpisodePlayerScreen(episode: Episode, onClose: () -> Unit) {
                     fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                 Spacer(Modifier.weight(1f))
                 if (!Device.isTV) {
+                    nl.lrvdlinden.tunr.ui.CastButton()
                     CircleIconButton(
                         if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         stringResource(if (favorite) R.string.unfavorite_podcast else R.string.favorite_podcast),

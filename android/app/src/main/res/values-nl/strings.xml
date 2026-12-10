@@ -226,4 +226,5 @@
     <string name="more_apps">Meer apps van de ontwikkelaar</string>
     <string name="more_apps_sub">Apps voor iPhone, iPad, Apple TV en Homey</string>
     <string name="view">Bekijk</string>
+    <string name="cast">Casten naar apparaat</string>
 </resources>
