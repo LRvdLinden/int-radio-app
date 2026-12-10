@@ -64,6 +64,7 @@ jobs:
           fi
 
       - name: Build (release-APK + AAB voor Google Play)
+        id: phone
         env:
           TUNR_CARTO_KEY: ${{ secrets.CARTO_KEY }}
         run: |
@@ -130,20 +131,22 @@ jobs:
           echo "- APK build $B → tunr.online/downloads/Tunr.apk" >> $GITHUB_STEP_SUMMARY
 
       # Wear OS-app (android/wear): na de telefoon-app, zodat een fout hier de telefoonbuild niet tegenhoudt
+      # !cancelled(): ook als de telefoonbuild of een upload hierboven mislukte (de modules zijn los van elkaar)
       - name: Build Wear OS (release-APK + AAB)
         id: wear
+        if: ${{ !cancelled() }}
         run: |
           set -o pipefail
           ./gradlew :wear:assembleRelease :wear:bundleRelease --stacktrace --no-daemon 2>&1 | tee wear.log
 
       - name: Foutenoverzicht Wear OS
-        if: failure() && steps.wear.outcome == 'failure'
+        if: ${{ !cancelled() && steps.wear.outcome == 'failure' }}
         run: |
           grep -E "^e: |error:|FAILURE|What went wrong" -A3 wear.log | head -200 || true
 
       # Wear-APK → platform wear, Wear-AAB → platform wearplay (beheer.tunr.online). Fout = alleen een waarschuwing.
       - name: Wear OS-APK en -AAB naar beheer.tunr.online (Downloads)
-        if: github.event_name != 'pull_request' && steps.wear.outcome == 'success'
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && steps.wear.outcome == 'success' }}
         working-directory: .
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
