@@ -34,6 +34,7 @@
 		4C5AB8858CDDBCA6B87B48BD /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = D478AA52FCA3BCA9DBEA5C6F /* Brand.swift */; };
 		4C93DC65D815E010DE973236 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 06F74548BD5AC482ADCAC7EE /* Localizable.strings */; };
 		540B5380D90F3AE40A9CEA04 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6633117DC4DABCDCCE1A0EB9 /* Library.swift */; };
+		57C30513E3A5F650EEBFB571 /* StationNameKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 273C85F95E37AAFF230AF47D /* StationNameKey.swift */; };
 		5E0E39675B284C7602BE65FB /* TunrWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B1A1AA9F85043404B2F436D /* TunrWidgetBundle.swift */; };
 		6078071F87F48ABB9E8238AA /* SplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D12316BDC6994B0379BAF42A /* SplashView.swift */; };
 		63AEC8D7F6CC170D13F56AC9 /* FavoritesWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8D21438B5D29439B567890 /* FavoritesWidget.swift */; };
@@ -64,6 +65,7 @@
 		BBA4547F7E05D4962AA70AE2 /* WatchAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CF51F9702A06A1DEE33AAEB /* WatchAPI.swift */; };
 		BBE05A5B91374BFA4F58AC44 /* WatchViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B54F7378D3EBD43AC96C4909 /* WatchViews.swift */; };
 		BDC779F5E734081F9E678FDD /* PodcastDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DF2335BEB7E807E50D53AD3 /* PodcastDetailView.swift */; };
+		BEE05DB7445C5B75AB32C2FF /* GoogleCastDynamic in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, ); productRef = FD8731C7FAC4E629F35B0203 /* GoogleCastDynamic */; };
 		C2DA75BE92282469E9B7F4CC /* WatchModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 287A14C5A02FA4D69C8F0C3F /* WatchModels.swift */; };
 		C451C2D1EFFCB174E217D597 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = F79E0256409132D32C5B7892 /* AppState.swift */; };
 		C9DAAE4E7AE6384E469D4196 /* TunrWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8300F335F90192411B005449 /* TunrWidgets.appex */; platformFilters = (ios, macos, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -72,11 +74,14 @@
 		D0B25D77D3484300B7E9D9D6 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDFDCB95D7CE47DBF4973A53 /* SettingsView.swift */; };
 		D22D3C214344163E731434AF /* NowPlayingLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34C85A17E55C440775658A4E /* NowPlayingLiveActivity.swift */; };
 		D8E672F9BE45670A9CCA1EC8 /* WidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A9D64B323FDD30D2AF76430 /* WidgetBridge.swift */; };
+		DC5C2D660919CC858A408B77 /* CastController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB0DE2A62B1499E6E6A9C3C2 /* CastController.swift */; };
 		E0057F93AFAE528DBD2DFDAE /* StationGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79C3ED6468D250284C1CF511 /* StationGridView.swift */; };
 		E07670642D317AF07FCCBC95 /* PhoneLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58E439F32DB313969F3F8954 /* PhoneLink.swift */; };
 		E27D4F085335BAB37B66B2D7 /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = B85D6FAB5DBB0123AA4E6E29 /* L10n.swift */; };
+		E4A5114657E06E2428F6D31B /* SimilarStations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17D15F3F4304BD1D8566C849 /* SimilarStations.swift */; };
 		E4D6933D544BEC091A8D0607 /* MiniPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C65277A2F1F06D203FB1EA9 /* MiniPlayer.swift */; };
 		F47394D41AB9520A23B02126 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = D478AA52FCA3BCA9DBEA5C6F /* Brand.swift */; };
+		F6DE582A6D0D2AA2F93880DF /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 14B641922B7994E57B12E520 /* InfoPlist.strings */; };
 		F7C1A1A80B370CF91FEF689C /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6788A06D49C9BA821AD10708 /* PlayerView.swift */; };
 		FDB58698AD6171E4091F25F1 /* MoreAppsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5AB48287C791B639F300C64 /* MoreAppsCard.swift */; };
 		FF720463E58BEC2FD315BC0F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0A87ED9B4DC69EB691BA8628 /* Assets.xcassets */; };
@@ -132,11 +137,14 @@
 		0C65277A2F1F06D203FB1EA9 /* MiniPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPlayer.swift; sourceTree = "<group>"; };
 		0F64632FBA964CF13FE8C366 /* Cards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cards.swift; sourceTree = "<group>"; };
 		164A240C07605C0B5378E68C /* SettingsSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSync.swift; sourceTree = "<group>"; };
+		17D15F3F4304BD1D8566C849 /* SimilarStations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimilarStations.swift; sourceTree = "<group>"; };
 		2531CF5372B484EEEA39F550 /* RadioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioPlayer.swift; sourceTree = "<group>"; };
 		27220D90929A29E3442E367C /* TunrWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunrWatchApp.swift; sourceTree = "<group>"; };
+		273C85F95E37AAFF230AF47D /* StationNameKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StationNameKey.swift; sourceTree = "<group>"; };
 		287A14C5A02FA4D69C8F0C3F /* WatchModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchModels.swift; sourceTree = "<group>"; };
 		32B8AC08C664824F797D1EF2 /* LiveActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityController.swift; sourceTree = "<group>"; };
 		34C85A17E55C440775658A4E /* NowPlayingLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingLiveActivity.swift; sourceTree = "<group>"; };
+		34F428BDDA0117A016026289 /* nl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nl; path = nl.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		367852E68C3C8BCCAC075169 /* NowPlayingAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingAttributes.swift; sourceTree = "<group>"; };
 		383372F34C74D40469B52BC3 /* PodcastAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastAPI.swift; sourceTree = "<group>"; };
 		3C12C2BB7D4B1328705F8EC9 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
@@ -180,8 +188,10 @@
 		D4398920AE18D81F0EC11926 /* TunrWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TunrWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D478AA52FCA3BCA9DBEA5C6F /* Brand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Brand.swift; sourceTree = "<group>"; };
 		D624D6B1ABBC01F25723A8D2 /* BrowseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseView.swift; sourceTree = "<group>"; };
+		D6705D1AEB9FCABDB2C1C408 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		D6FC12E5690936CC217EE90A /* NowPlayingWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingWidget.swift; sourceTree = "<group>"; };
 		D786DE7682E4DC6FD102BB25 /* ScreenshotMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotMode.swift; sourceTree = "<group>"; };
+		DB0DE2A62B1499E6E6A9C3C2 /* CastController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastController.swift; sourceTree = "<group>"; };
 		E412B5FCD06FF41EFC8F350A /* Tunr.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Tunr.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E5AF018BE4681336DD8DB93D /* WatchStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchStats.swift; sourceTree = "<group>"; };
 		E823F5A762922DE990A98E4E /* WatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLink.swift; sourceTree = "<group>"; };
@@ -198,6 +208,17 @@
 		FE221427859A3F933D2DECCE /* PodcastsHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastsHomeView.swift; sourceTree = "<group>"; };
 		FE63444F18ADFC5F4564C19B /* MapExplorerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapExplorerView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		0CB18EBAEBD9D0088D6EC940 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BEE05DB7445C5B75AB32C2FF /* GoogleCastDynamic in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		0E43B015C98FDE014B1A4908 /* WidgetShared */ = {
@@ -292,6 +313,7 @@
 		4D3366B692FE2ED0C67BAA38 /* Player */ = {
 			isa = PBXGroup;
 			children = (
+				DB0DE2A62B1499E6E6A9C3C2 /* CastController.swift */,
 				2531CF5372B484EEEA39F550 /* RadioPlayer.swift */,
 			);
 			path = Player;
@@ -309,6 +331,7 @@
 			isa = PBXGroup;
 			children = (
 				F1450CAB126A6ADD8DCE086E /* tunr_tune.m4a */,
+				14B641922B7994E57B12E520 /* InfoPlist.strings */,
 				94DDA8047176F9CBAD0FD06F /* Localizable.strings */,
 			);
 			path = Resources;
@@ -383,6 +406,7 @@
 				A4B478945886F5F7771730D9 /* ArtworkLookup.swift */,
 				383372F34C74D40469B52BC3 /* PodcastAPI.swift */,
 				F45393CE316E484A40205B1C /* RadioBrowser.swift */,
+				17D15F3F4304BD1D8566C849 /* SimilarStations.swift */,
 			);
 			path = API;
 			sourceTree = "<group>";
@@ -391,6 +415,7 @@
 			isa = PBXGroup;
 			children = (
 				0B0C88F96E6C5E43B9347B83 /* PlatformSupport.swift */,
+				273C85F95E37AAFF230AF47D /* StationNameKey.swift */,
 			);
 			path = Platform;
 			sourceTree = "<group>";
@@ -436,6 +461,7 @@
 			buildPhases = (
 				78A88ECF9473543783CAC584 /* Sources */,
 				05BD0151F5808234995FFC82 /* Resources */,
+				0CB18EBAEBD9D0088D6EC940 /* Frameworks */,
 				1CF9845BBB8A8199B8E0C200 /* Embed Foundation Extensions */,
 				47F5CD038A8F99B8B5E6BF86 /* Embed Watch Content */,
 			);
@@ -447,6 +473,7 @@
 			);
 			name = Tunr;
 			packageProductDependencies = (
+				FD8731C7FAC4E629F35B0203 /* GoogleCastDynamic */,
 			);
 			productName = Tunr;
 			productReference = E412B5FCD06FF41EFC8F350A /* Tunr.app */;
@@ -521,6 +548,9 @@
 			);
 			mainGroup = 4B0A9CE57280A3D9E4391EFB;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				44F7CA91E5C330B9D600ACCD /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B2E8863E7754954AA433E324 /* Products */;
 			projectDirPath = "";
@@ -539,6 +569,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FF720463E58BEC2FD315BC0F /* Assets.xcassets in Resources */,
+				F6DE582A6D0D2AA2F93880DF /* InfoPlist.strings in Resources */,
 				6CC92CC69B888274B94027F3 /* Localizable.strings in Resources */,
 				131AA85F2146817043769AC5 /* tunr_tune.m4a in Resources */,
 			);
@@ -591,6 +622,7 @@
 				356E3522CCDBF97E063C9925 /* BrowseView.swift in Sources */,
 				B08869B6D2E13B95CD05AE96 /* CarPlaySceneDelegate.swift in Sources */,
 				A710CD544731291B39B61954 /* Cards.swift in Sources */,
+				DC5C2D660919CC858A408B77 /* CastController.swift in Sources */,
 				BA155AAB7179D6990D355F70 /* CountryPickerView.swift in Sources */,
 				AAA84398B71254613645DF7B /* DiscoverView.swift in Sources */,
 				3532C2B2F86FB0D8D15AD038 /* EpisodePlayerView.swift in Sources */,
@@ -620,9 +652,11 @@
 				AD2F83CB53DFE1812CF24278 /* SettingsSync.swift in Sources */,
 				D0B25D77D3484300B7E9D9D6 /* SettingsView.swift in Sources */,
 				A1AE7DF10FE1D3900AC4D90B /* ShareLinks.swift in Sources */,
+				E4A5114657E06E2428F6D31B /* SimilarStations.swift in Sources */,
 				6078071F87F48ABB9E8238AA /* SplashView.swift in Sources */,
 				9918C1D760C6BB6839770EB5 /* StationDetailView.swift in Sources */,
 				E0057F93AFAE528DBD2DFDAE /* StationGridView.swift in Sources */,
+				57C30513E3A5F650EEBFB571 /* StationNameKey.swift in Sources */,
 				ACBE2C937674753465A30B3B /* Stats.swift in Sources */,
 				3E1CC6E67A72766170E1300D /* Theme.swift in Sources */,
 				21E0E242F7B5065DA33F9936 /* TunrApp.swift in Sources */,
@@ -680,6 +714,15 @@
 				BA5CC31A1AA9A61C6F50FC33 /* nl */,
 			);
 			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		14B641922B7994E57B12E520 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				D6705D1AEB9FCABDB2C1C408 /* en */,
+				34F428BDDA0117A016026289 /* nl */,
+			);
+			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
 		94DDA8047176F9CBAD0FD06F /* Localizable.strings */ = {
@@ -1062,6 +1105,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		44F7CA91E5C330B9D600ACCD /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googlecast/google-cast-ios-sdk";
+			requirement = {
+				kind = exactVersion;
+				version = 4.8.6;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		FD8731C7FAC4E629F35B0203 /* GoogleCastDynamic */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 44F7CA91E5C330B9D600ACCD /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */;
+			productName = GoogleCastDynamic;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = B9597902C8D9D7549E300F5A /* Project object */;
 }
