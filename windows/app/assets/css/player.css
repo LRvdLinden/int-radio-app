@@ -740,11 +740,23 @@ body.has-mini #mapwrap{bottom:calc(var(--tabh) + var(--minih) + 16px)}
 #mapwrap.apple .mk-controls-container .mk-zoom-control,#mapwrap.apple .mk-controls-container .mk-map-type-control{margin-top:72px}
 @media (max-width:899px){#mapwrap.apple .mk-controls-container .mk-zoom-control{display:none}}
 
-/* Instellingen: kaart "Meer apps van de ontwikkelaar" (lrvdlinden.app) in de Tunr-kleuren */
-.rows>a.moreapps{gap:14px;padding:16px}
-.moreapps .mi{flex:none;width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;grid-template-columns:repeat(2,13px);grid-template-rows:repeat(2,13px);gap:4px;place-content:center}
-.moreapps .mi i{background:#fff;border-radius:4px}
-.moreapps .lab b{display:block;color:var(--accent);font-size:16px;font-weight:800;line-height:1.25}
-.moreapps .go{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px}
-.moreapps .go b{color:var(--accent2);font-size:15px;font-weight:800}
-.moreapps .go small{color:var(--sec);font-size:11.5px}
+/* Instellingen: kaart "Meer apps van de ontwikkelaar" (lrvdlinden.app) in de huisstijl van de ontwikkelaar
+   (zelfde ontwerp als MoreAppsCard.swift: donkere kaart, LR-logo, titel #8A9DFF, pil "Bekijk") */
+a.moreapps{display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;background:#161B27;border:1px solid #262D3D;color:#fff;text-align:left;transition:background .15s,border-color .15s}
+a.moreapps:hover{background:#1a2030;border-color:#323a4e}
+a.moreapps:focus-visible{outline:2px solid #8A9DFF;outline-offset:2px}
+.moreapps .lr{flex:none;width:60px;height:60px;display:block}
+.moreapps .lab{flex:1;min-width:0}
+.moreapps .lab b{display:block;color:#8A9DFF;font-size:16.5px;font-weight:700;line-height:1.25}
+.moreapps .lab small{display:block;color:#98A0B3;font-size:14px;font-weight:500;line-height:1.3;margin-top:3px}
+.moreapps .go{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;margin-left:8px}
+.moreapps .go b{background:#8A9DFF;color:#0D1018;font-size:14px;font-weight:700;line-height:1;padding:7px 14px;border-radius:999px}
+.moreapps .go small{color:#98A0B3;font-size:11px;white-space:nowrap}
+
+/* Volledige speler: rij "Vergelijkbare zenders" onderaan */
+#fsim{margin-top:clamp(20px,3.5vh,30px)}
+#fsim .sec{margin-top:0}
+#fsim .sech h2{font-size:18px}
+#fsim .sech .arr{display:none}
+#fsim .card{width:116px}
+#fsim .scroller{margin:0 -22px;padding:2px 22px 8px;scroll-padding:0 22px}

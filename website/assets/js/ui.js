@@ -394,6 +394,9 @@
     if (st === 'error') err = '<div class="err" role="alert"><b>' + esc(t('player.err')) + '</b><button class="btn sm white" type="button" data-act="retry">' + esc(t('retry')) + '</button></div>';
     if (st === 'blocked') err = '<div class="err" role="alert"><b>' + esc(t('player.blocked')) + '</b><p>' + esc(t('player.blocked.p')) + '</p><p style="margin-top:8px;color:#fff;font-weight:700">' + esc(t('player.apps')) + '</p><a class="btn sm white" style="margin-top:10px" href="../#apparaten">' + esc(t('home')) + '</a></div>';
     var vol = T.player.volume;
+    // scrollpositie bewaren (de speler wordt bij elke statuswijziging opnieuw getekend)
+    var oldFin = full.querySelector('.fin'), oldTop = oldFin && !full.classList.contains('epf') ? oldFin.scrollTop : 0;
+    var oldSc = full.querySelector('#fsim .scroller'), oldLeft = oldSc && simFor === s.id ? oldSc.scrollLeft : 0;
     full.innerHTML = '<div class="bd">' + (logo ? '<img src="' + esc(logo) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</div>' +
       '<div class="fin"><div class="fbar"><button class="iconbtn" type="button" data-act="closefull" aria-label="' + esc(t('close')) + '">' + I('down') + '</button>' +
       '<span class="ttl">' + esc(T.countryName(s.cc, s.country)) + ' ' + T.flag(s.cc) + '</span>' +
@@ -408,8 +411,29 @@
       '<div class="vol">' + I('vol0') + '<input type="range" min="0" max="1" step="0.01" value="' + vol + '" data-act="vol" aria-label="' + esc(t('player.volume')) + '" style="--p:' + (vol * 100) + '%">' + I('vol') + '</div>' +
       '<div class="more"><button type="button" data-act="share">' + I('share') + esc(t('player.share')) + '</button>' +
       '<button type="button" data-act="sleep" class="' + (end ? 'on' : '') + '">' + I('moon') + esc(t('player.sleep')) + (end ? '<small>' + left + ' min</small>' : '') + '</button>' +
-      '<a href="#/station/' + encodeURIComponent(s.id) + '" data-act="closefull-nav" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:14px;background:#ffffff10;border:1px solid #ffffff14;font-size:12.5px;font-weight:700;color:#ffffffd0">' + I('info') + esc(t('player.info')) + '</a></div></div>';
+      '<a href="#/station/' + encodeURIComponent(s.id) + '" data-act="closefull-nav" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:14px;background:#ffffff10;border:1px solid #ffffff14;font-size:12.5px;font-weight:700;color:#ffffffd0">' + I('info') + esc(t('player.info')) + '</a></div>' +
+      '<div id="fsim">' + (simOk(s.id) ? simRow(simCache[s.id].a) : '') + '</div></div>';
+    var fin = full.querySelector('.fin'); if (fin && oldTop) fin.scrollTop = oldTop;
+    var sc = full.querySelector('#fsim .scroller'); if (sc && oldLeft) sc.scrollLeft = oldLeft;
+    simFor = s.id;
+    if (!simOk(s.id)) {
+      var sid = s.id;
+      T.api.similar(s).then(function (arr) {
+        simCache[sid] = { e: Date.now() + 30 * 6e4, a: arr };
+        var cur = T.player.current, box = full.querySelector('#fsim');
+        if (box && cur && cur.id === sid && !T.player.isEpisode) { box.innerHTML = simRow(arr); T.ui.syncPlaying(); }
+      }).catch(function () {});
+    }
   };
+  // "Vergelijkbare zenders" onder de volledige speler (max. 12; tik = afspelen)
+  var simCache = {}, simFor = '';
+  function simOk(id) { return !!(simCache[id] && simCache[id].e > Date.now()); }
+  // naam in de rij → zenderinfo: speler dicht (zoals closefull-nav)
+  full.addEventListener('click', function (e) {
+    var m = e.target.closest('#fsim a[href^="#/"]'); if (!m) return;
+    e.preventDefault(); T.ui.closeFull(true); location.hash = m.getAttribute('href');
+  });
+  function simRow(arr) { return arr && arr.length ? T.ui.row(t('detail.similar'), arr, { max: 12 }) : ''; }
 
   function renderFullEp(s) {
     var st = T.player.state, p = T.pal(s.pname || s.title), u = T.logoUrl(s.art);

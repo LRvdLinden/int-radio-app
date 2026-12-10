@@ -240,7 +240,7 @@
         var pa = T.logoUrl(cur.art);
         navigator.mediaSession.metadata = new MediaMetadata({
           title: cur.title, artist: cur.pname || '', album: 'Tunr · ' + T.t('pod.title'),
-          artwork: (pa ? [{ src: pa, sizes: '600x600' }] : []).concat([{ src: base + 'icon-512.png', sizes: '512x512', type: 'image/png' }])
+          artwork: (pa ? [{ src: pa, sizes: '1400x1400' }] : []).concat([{ src: base + 'icon-512.png', sizes: '512x512', type: 'image/png' }])
         });
         navigator.mediaSession.playbackState = state === 'playing' || state === 'loading' ? 'playing' : 'paused';
         epHandlers(true);

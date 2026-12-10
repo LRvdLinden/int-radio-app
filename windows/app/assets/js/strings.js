@@ -154,12 +154,19 @@
     return window.TUNR.domain + '/assets/data/icons/';
   })();
   var ICON_TTL = 6 * 36e5, IK = 'tunr.icons2:', iconTabs = {}, iconWait = {}, iconRetry = {}, artReg = {};
-  // naamsleutel, gelijk aan norm_key in tools/make_station_icons.py (en Apple/Android): NFKD, accenten weg,
-  // kleine letters, alleen letters en decimale cijfers
+  // naamsleutel (sleutel "n" in de tabellen), overal gelijk (tools, Apple, Android, Windows/webspeler):
+  // 1. NFKD, combining marks weg, kleine letters; 2. alles behalve letters en cijfers → spatie, samenvoegen, trimmen;
+  // 3. losse woorden radio/fm/online/live/the/de/het weg als er daarna nog iets overblijft; 4. aan elkaar.
+  // "Qmusic Non-Stop" → "qmusicnonstop", "Radio 538" → "538", "NPO Radio 2" → "npo2"
+  var KEY_STOP = { radio: 1, fm: 1, online: 1, live: 1, the: 1, de: 1, het: 1 };
   T.iconKey = function (name) {
-    return String(name || '').normalize('NFKD').replace(/\p{Mn}/gu, '').toLowerCase().replace(/[^\p{L}\p{Nd}]/gu, '');
+    var w = String(name || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(Boolean);
+    var k = w.filter(function (x) { return !KEY_STOP[x]; });
+    return (k.length ? k : w).join('');
   };
-  function iconFile(s) { var cc = String((s && s.cc) || '').toUpperCase(); return /^[A-Z]{2}$/.test(cc) ? cc : '_world'; }
+  // tabellen voor een zender: eerst die van zijn land, dan _world (zenders zonder land: alleen _world)
+  function iconFiles(s) { var cc = String((s && s.cc) || '').toUpperCase(); return /^[A-Z]{2}$/.test(cc) ? [cc, '_world'] : ['_world']; }
   function iconReady(f) { return !!iconTabs[f] || (iconRetry[f] || 0) > Date.now(); }
   function iconLoad(f) {
     if (iconReady(f)) return Promise.resolve();
@@ -187,19 +194,26 @@
     }).then(function () { delete iconWait[f]; iconUpgrade(f); });
     return iconWait[f];
   }
-  // App Store-icoon van de zender als de tabel van het land er al is ('' = niet (of nog niet) bekend)
+  // icoon uit de tabellen ('' = niet (of nog niet) bekend). Volgorde: land u[uuid] → land n[naam] → _world u[uuid]
+  // → _world n[naam]; ontbreekt "n" (oude tabel), dan overslaan
   T.iconFor = function (s) {
-    var t = s && iconTabs[iconFile(s)];
-    if (!t) return '';
-    var u = (t.u && t.u[s.id]) || (t.n && t.n[T.iconKey(s.name)]) || '';
-    return /^https:\/\//i.test(u) ? u : '';
+    if (!s) return '';
+    var fs = iconFiles(s), key = null;
+    for (var i = 0; i < fs.length; i++) {
+      var t = iconTabs[fs[i]];
+      if (!t) continue;
+      var u = t.u && t.u[s.id];
+      if (!u && t.n) { if (key === null) key = T.iconKey(s.name); u = key ? t.n[key] : ''; }
+      if (u && /^https:\/\//i.test(u)) return u;
+    }
+    return '';
   };
   // wacht (max. 1,5 s) op de tabellen van een zenderlijst, zodat de eerste weergave al de App Store-iconen heeft;
   // bij veel landen (kaart wereldwijd) niet wachten: dan laadt elke cover zijn land zelf
   T.iconsReady = function (arr) {
     var files = [];
-    (arr || []).forEach(function (s) { var f = iconFile(s); if (files.indexOf(f) < 0) files.push(f); });
-    if (!files.length || files.length > 3) return Promise.resolve(arr);
+    (arr || []).forEach(function (s) { iconFiles(s).forEach(function (f) { if (files.indexOf(f) < 0) files.push(f); }); });
+    if (!files.length || files.length > 4) return Promise.resolve(arr);
     var all = Promise.all(files.map(iconLoad));
     return Promise.race([all, new Promise(function (r) { setTimeout(r, 1500); })]).then(function () { return arr; }, function () { return arr; });
   };
@@ -208,7 +222,7 @@
     var els = document.querySelectorAll('.art[data-st]');
     for (var i = 0; i < els.length; i++) {
       var el = els[i], s = artReg[el.getAttribute('data-st')];
-      if (!s || iconFile(s) !== f) continue;
+      if (!s || iconFiles(s).indexOf(f) < 0) continue;
       var ic = T.iconFor(s);
       if (!ic || logoBad[ic] || logoGood[s.id] === ic) continue;
       var im = el.querySelector('img.logo');
@@ -221,8 +235,9 @@
   }
 
   // ---------- zenderlogo's met terugval ----------
-  // 1. App Store-icoon uit de tabel; 2. Google-favicondienst op het domein van de homepage (sz=256); 3. favicon uit
-  // Radio Browser (http → https); 4. DuckDuckGo-favicondienst; 5. monogram. De eerste bron van minstens 96 px
+  // 1. icoon uit de tabellen (land, dan _world; uuid, dan naam); 2. Google-favicondienst op het domein van de homepage
+  // (sz=256); 3. favicon uit Radio Browser (http → https); 4. /apple-touch-icon.png van de homepage; 5. DuckDuckGo-
+  // favicondienst; 6. monogram. De eerste bron van minstens 96 px
   // (grootste zijde) wint; kleinere logo's alleen als laatste redmiddel (het grootste), Google onder 96 px en
   // DuckDuckGo onder 48 px nooit. Mislukte URL's en het gekozen logo per zender onthouden we deze sessie.
   var LOGO_GOOD = 96, LOGO_MIN = 48, LOGO_MIN_GOOGLE = 96, logoBad = {}, logoTiny = {}, logoGood = {}, logoLook = {};
@@ -326,6 +341,7 @@
     if (ic) out.push(ic);
     if (h) out.push('https://www.google.com/s2/favicons?domain=' + encodeURIComponent(h) + '&sz=256');
     if (f) out.push(f);
+    if (h) out.push('https://' + h + '/apple-touch-icon.png');
     if (h) out.push('https://icons.duckduckgo.com/ip3/' + h + '.ico');
     return out.filter(function (u, i) { return !logoBad[u] && out.indexOf(u) === i; });
   };
@@ -338,8 +354,7 @@
   // cls: extra klassen (bijv. 'lg'); de equalizer staat altijd in de art en is alleen zichtbaar bij .is-playing
   T.art = function (s, cls) {
     // tabel van het land nog niet geladen: nu laden (de cover wordt daarna zo nodig opnieuw gemaakt)
-    var ifile = iconFile(s);
-    if (!iconReady(ifile) && s && s.id) iconLoad(ifile);
+    if (s && s.id) iconFiles(s).forEach(function (f) { if (!iconReady(f)) iconLoad(f); });
     if (s && s.id) artReg[s.id] = s;
     var p = T.pal(s.name), all = T.logoCandidates(s);
     var good = logoGood[s.id] && !logoBad[logoGood[s.id]] ? logoGood[s.id] : '';

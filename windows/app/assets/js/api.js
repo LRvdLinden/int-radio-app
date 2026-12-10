@@ -213,6 +213,37 @@
       var la = (+lat).toFixed(3), lo = (+lon).toFixed(3);
       return stations('near:' + la + ':' + lo + ':' + km, 'geo_lat=' + la + '&geo_long=' + lo + '&geo_distance=' + Math.round(km * 1000) + '&has_geo_info=true&order=clickcount&reverse=true&limit=300').then(geoOnly);
     },
+    // vergelijkbare zenders (max. 12): eerste tag in het eigen land, < 8 → aanvullen met die tag wereldwijd; geen tags →
+    // populairste in het eigen land. Zonder de zender zelf, zenders met dezelfde naamsleutel en dubbele namen.
+    // Cache per zender 30 minuten (geheugen + localStorage).
+    similar: function (s) {
+      if (!s || !s.id) return Promise.resolve([]);
+      var key = 'sim:' + s.id, hit = cacheGet(key);
+      if (hit) return Promise.resolve(hit).then(remember).then(withIcons);
+      var tag = (s.tags || [])[0] || '', cc = /^[A-Z]{2}$/.test(s.cc || '') ? s.cc : '';
+      var base = '/json/stations/search?order=clickcount&reverse=true&hidebroken=true&limit=30';
+      var nk = T.iconKey ? T.iconKey : function (n) { return String(n || '').toLowerCase(); };
+      var seen = {}, out = [];
+      seen[nk(s.name)] = 1;
+      function add(arr) {
+        arr.forEach(function (x) {
+          if (out.length >= 12 || x.id === s.id) return;
+          var k = nk(x.name) || x.name.toLowerCase();
+          if (seen[k]) return;
+          seen[k] = 1; out.push(x);
+        });
+      }
+      var first = tag ? get(base + '&tag=' + enc(tag) + (cc ? '&countrycode=' + enc(cc) : '')).then(list)
+        : get(base + (cc ? '&countrycode=' + enc(cc) : '')).then(list);
+      return first.then(function (a) {
+        add(a);
+        if (out.length >= 8 || !tag || !cc) return;
+        return get(base + '&tag=' + enc(tag)).then(list).then(add, function () {});
+      }).then(function () {
+        cacheSet(key, out, 30 * MIN);
+        return out;
+      }).then(remember).then(withIcons);
+    },
     click: function (id) { get('/json/url/' + enc(id)).catch(function () {}); }
   };
 
@@ -253,7 +284,8 @@
       return jsonp(url).then(function (d) { setFlag(JP); return d; });
     });
   }
-  function big(u) { return String(u || '').replace(/\/\d+x\d+(bb|cc)?\.(jpg|jpeg|png|webp)(\?.*)?$/i, '/600x600bb.$2'); }
+  // iTunes-artwork altijd in de grootste maat (1400 × 1400)
+  function big(u) { return String(u || '').replace(/\/\d+x\d+(bb|cc)?\.(jpg|jpeg|png|webp)(\?.*)?$/i, '/1400x1400bb.$2'); }
   function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
   var podKnown = {};
   function rememberP(arr) { (arr || []).forEach(function (p) { if (p && p.id) podKnown[p.id] = Object.assign({}, podKnown[p.id] || {}, p); }); return arr; }
@@ -278,7 +310,57 @@
     return { kind: 'episode', id: String(r.trackId), pid: String(r.collectionId || p.id), title: clean(r.trackName) || '—',
       desc: String(r.description || '').slice(0, 8000), short: clean(r.shortDescription || r.description || '').slice(0, 400),
       date: r.releaseDate || '', dur: Math.round((+r.trackTimeMillis || 0) / 1000), url: String(r.episodeUrl || '').trim(),
-      art: big(r.artworkUrl600 || r.artworkUrl160 || '') || p.art, pname: p.name, ext: r.episodeFileExtension || '' };
+      art: big(r.artworkUrl600 || r.artworkUrl160 || '') || p.art, pname: p.name, ext: r.episodeFileExtension || '',
+      guid: String(r.episodeGuid || '') };
+  }
+  // RSS-feed van een podcast (als de feed CORS toestaat): beschrijving, cover van de feed (<channel><itunes:image> of
+  // <image><url>) en eigen covers van afleveringen (<item><itunes:image href>), per guid, audio-URL en titel.
+  // Eén keer per dag per podcast; mislukt = leeg (ook een dag onthouden).
+  var feedWait = {};
+  function feedKey(s) { return clean(s).toLowerCase(); }
+  function feedUrl(u) { return String(u || '').replace(/^https?:\/\//i, '').replace(/[?#].*$/, ''); }
+  function feed(p) {
+    var key = 'p:f:' + p.id, hit = cacheGet(key);
+    if (hit) return Promise.resolve(hit);
+    if (feedWait[p.id]) return feedWait[p.id];
+    var u = String(p.feedUrl || ''), empty = { d: '', img: '', g: {}, u: {}, t: {} };
+    if (!/^https?:\/\//i.test(u) || (location.protocol === 'https:' && /^http:/i.test(u))) return Promise.resolve(empty);
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    feedWait[p.id] = fetch(u, ctl ? { signal: ctl.signal } : undefined).then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (xml) {
+        var doc = new DOMParser().parseFromString(xml.slice(0, 3000000), 'text/xml');
+        var ch = doc.querySelector('channel'), out = { d: '', img: '', g: {}, u: {}, t: {} };
+        if (!ch) return out;
+        var kids = function (n, name) { return Array.prototype.filter.call(n.children, function (c) { return c.localName === name; }); };
+        var https = function (x) { x = String(x || '').trim(); return /^https?:\/\//i.test(x) ? x.replace(/^http:/i, 'https:') : ''; };
+        var itImg = function (n) { var im = kids(n, 'image').filter(function (c) { return c.getAttribute('href'); })[0]; return im ? https(im.getAttribute('href')) : ''; };
+        var dn = Array.prototype.find.call(ch.children, function (c) { return c.localName === 'summary' || c.localName === 'description'; });
+        out.d = dn ? clean(dn.textContent.replace(/<[^>]+>/g, ' ')).slice(0, 2000) : '';
+        var rssImg = kids(ch, 'image').map(function (c) { var uu = kids(c, 'url')[0]; return uu ? https(uu.textContent) : ''; }).filter(Boolean)[0] || '';
+        out.img = itImg(ch) || rssImg;
+        kids(ch, 'item').slice(0, 300).forEach(function (it) {
+          var im = itImg(it);
+          if (!im || im === out.img) return;
+          var g = kids(it, 'guid')[0], en = kids(it, 'enclosure')[0], ti = kids(it, 'title')[0];
+          if (g && g.textContent.trim()) out.g[g.textContent.trim()] = im;
+          if (en && en.getAttribute('url')) out.u[feedUrl(en.getAttribute('url'))] = im;
+          if (ti && ti.textContent.trim()) out.t[feedKey(ti.textContent)] = im;
+        });
+        return out;
+      }).catch(function () { clearTimeout(timer); return empty; })
+      .then(function (o) { cacheSet(key, o, DAY); delete feedWait[p.id]; return o; });
+    return feedWait[p.id];
+  }
+  // covers uit de feed toepassen: aflevering met eigen cover → die; anders de podcastcover; geen iTunes-cover → feed
+  function applyFeed(r, f) {
+    if (!r || !f) return r;
+    if (!r.p.art && f.img) r.p.art = f.img;
+    r.eps.forEach(function (e) {
+      var im = (e.guid && f.g[e.guid]) || f.u[feedUrl(e.url)] || f.t[feedKey(e.title)] || '';
+      e.art = im || r.p.art || e.art;
+    });
+    return r;
   }
   function podList(d) { return ((d && d.results) || []).filter(function (r) { return r && (r.collectionId || r.trackId) && (r.collectionName || r.trackName); }).map(fromItunes); }
   function ck(cc) { return String(cc || (T.store.country || {}).cc || 'us').toLowerCase(); }
@@ -333,7 +415,7 @@
     lookup: function (id, cc) {
       cc = ck(cc); id = String(id);
       var key = 'p:l:' + id, hit = cacheGet(key);
-      if (hit) { rememberP([hit.p]); return Promise.resolve(hit); }
+      if (hit) { var fh = cacheGet('p:f:' + id); if (fh) applyFeed(hit, fh); rememberP([hit.p]); return Promise.resolve(hit); }
       function one(country) {
         return itunes('https://itunes.apple.com/lookup?id=' + enc(id) + '&entity=podcastEpisode&limit=100' + (country ? '&country=' + country : '')).then(function (d) {
           var rs = (d && d.results) || [];
@@ -348,6 +430,11 @@
         });
       }
       return one(cc).then(function (r) { return r || one(''); }).then(function (r) {
+        if (!r) return r;
+        // covers uit de RSS (max. 3 s wachten; komt de feed later, dan bij de volgende keer)
+        var late = new Promise(function (res) { setTimeout(function () { res(null); }, 3000); });
+        return Promise.race([feed(r.p), late]).then(function (f) { return applyFeed(r, f); }, function () { return r; });
+      }).then(function (r) {
         if (r) { cacheSet(key, r, 30 * MIN); rememberP([r.p]); }
         return r;
       });
@@ -356,21 +443,7 @@
     describe: function (p) {
       if (!p) return Promise.resolve('');
       if (p.desc) return Promise.resolve(p.desc);
-      var key = 'p:d:' + p.id, hit = cacheGet(key);
-      if (hit != null) return Promise.resolve(hit.v || '');
-      var u = String(p.feedUrl || '');
-      if (!/^https?:\/\//i.test(u) || (location.protocol === 'https:' && /^http:/i.test(u))) return Promise.resolve('');
-      var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
-      return fetch(u, ctl ? { signal: ctl.signal } : undefined).then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error(r.status); return r.text(); })
-        .then(function (xml) {
-          var doc = new DOMParser().parseFromString(xml.slice(0, 400000), 'text/xml');
-          var ch = doc.querySelector('channel');
-          var n = ch && Array.prototype.find.call(ch.children, function (c) { return c.localName === 'summary' || c.localName === 'description'; });
-          var d = n ? clean(n.textContent.replace(/<[^>]+>/g, ' ')).slice(0, 2000) : '';
-          cacheSet(key, { v: d }, DAY);
-          return d;
-        }).catch(function () { clearTimeout(timer); cacheSet(key, { v: '' }, DAY); return ''; });
+      return feed(p).then(function (f) { return (f && f.d) || ''; });
     }
   };
 })();

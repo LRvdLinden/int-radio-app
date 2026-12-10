@@ -357,10 +357,9 @@
         '<div id="sim"></div>';
       renderNP(s);
       T.ui.detailRefresh = function () { renderNP(s); };
-      if (s.tags[0] && s.cc) T.api.genre(s.cc, s.tags[0]).then(function (arr) {
+      T.api.similar(s).then(function (arr) {
         if (!live(tk)) return;
-        arr = arr.filter(function (x) { return x.id !== s.id; });
-        el.querySelector('#sim').innerHTML = T.ui.row(t('detail.similar'), arr, { all: '#/genre/' + encodeURIComponent(s.tags[0]) });
+        el.querySelector('#sim').innerHTML = T.ui.row(t('detail.similar'), arr, { max: 12, all: s.tags[0] ? '#/genre/' + encodeURIComponent(s.tags[0]) : '' });
         T.ui.syncPlaying();
       }).catch(function () {});
     }
@@ -625,6 +624,12 @@
   };
 
   // ================= Instellingen =================
+  // Het "LR"-merk van lrvdlinden.app (ontwerpraster 512, paden en maten als LRLogo in apple/Shared/UI/Components/MoreAppsCard.swift)
+  var LR_LOGO = '<svg class="lr" viewBox="0 0 512 512" aria-hidden="true" focusable="false">' +
+    '<rect width="512" height="512" rx="116" fill="#121726"/>' +
+    '<path d="M132 146V370H232M292 370V146H340A62 62 0 0 1 340 270H292M338 270L390 370" fill="none" stroke="#fff" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<circle cx="404" cy="126" r="34" fill="#4C6BFF" stroke="#121726" stroke-width="14"/>' +
+    '<rect x="0.5" y="0.5" width="511" height="511" rx="115.5" fill="none" stroke="#262D3D" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>';
   V.settings = function (el) {
     function render() {
       var c = T.store.country, ls = T.store.langSetting, intro = T.store.intro;
@@ -648,13 +653,13 @@
         '<a href="../voorwaarden/"><span class="lab">' + esc(t('set.terms')) + '</span>' + I('chev', 'chev') + '</a>' +
         '<a href="https://www.radio-browser.info" target="_blank" rel="noopener"><span class="rico" style="--a:#10B981;--b:#84CC16">' + I('wave') + '</span><span class="lab">' + esc(t('set.credit')) + '<small>' + esc(t('set.credit.p')) + '</small></span>' + I('ext', 'chev') + '</a>' +
         '</div></section>' +
-        // Meer apps van de ontwikkelaar (lrvdlinden.app), in de Tunr-kleuren
-        '<section class="sec"><div class="sech"><h2>' + esc(t('set.discover')) + '</h2></div><div class="rows">' +
-        '<a class="moreapps" href="https://lrvdlinden.app" target="_blank" rel="noopener">' +
-        '<span class="mi" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
+        // Meer apps van de ontwikkelaar (lrvdlinden.app), in de huisstijl van de ontwikkelaar (zoals MoreAppsCard.swift)
+        '<section class="sec"><div class="sech"><h2>' + esc(t('set.discover')) + '</h2></div>' +
+        '<a class="moreapps" href="https://lrvdlinden.app" target="_blank" rel="noopener" aria-label="' + esc(t('set.moreApps') + '. ' + t('set.moreAppsSub')) + '">' +
+        LR_LOGO +
         '<span class="lab"><b>' + esc(t('set.moreApps')) + '</b><small>' + esc(t('set.moreAppsSub')) + '</small></span>' +
         '<span class="go"><b>' + esc(t('set.view')) + '</b><small>lrvdlinden.app</small></span></a>' +
-        '</div></section></div>';
+        '</section></div>';
     }
     el.onclick = function (e) {
       var l = e.target.closest('[data-lang]');
