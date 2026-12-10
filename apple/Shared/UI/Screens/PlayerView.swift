@@ -7,7 +7,7 @@ import UIKit
 
 /// Volledige speler: vervaagde art als achtergrond, LIVE-pil, grote art (hoes of zender), titel,
 /// vorige · play/pauze · volgende, favoriet, AirPlay (iOS/Mac), volume (iOS), en een rij
-/// "Meer van deze zender": Delen (niet op tv), Slaaptimer, Zenderinfo.
+/// "Meer van deze zender": Delen (niet op tv), Slaaptimer, Zenderinfo; daaronder "Vergelijkbare zenders".
 /// Speelt er een podcastaflevering, dan toont hij de aflevering-modus (EpisodePlayerContent).
 struct PlayerView: View {
     @EnvironmentObject private var player: RadioPlayer
@@ -72,7 +72,24 @@ struct PlayerView: View {
         #endif
     }
 
+    /// Speler op schermhoogte, daaronder (scrollen) de rij "Vergelijkbare zenders" (SPEC §4)
     @ViewBuilder private func content(_ s: Station) -> some View {
+        GeometryReader { geo in
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    main(s, size: geo.size)
+                        .frame(width: geo.size.width, height: geo.size.height)
+                    SimilarStationsRow(station: s)
+                        .padding(.bottom, tvScaled(40))
+                }
+            }
+            #if !os(tvOS)
+            .scrollBounceBehavior(.basedOnSize)
+            #endif
+        }
+    }
+
+    @ViewBuilder private func main(_ s: Station, size: CGSize) -> some View {
         #if os(tvOS)
         HStack(spacing: 80) {
             artwork(s).frame(width: 640)
@@ -88,41 +105,39 @@ struct PlayerView: View {
         // afspelen/pauze krijgt als eerste de focus
         .defaultFocus($focus, .play)
         #else
-        GeometryReader { geo in
-            let wide = geo.size.width > 700 && geo.size.width > geo.size.height
-            if wide {
-                VStack(spacing: 0) {
-                    topBar
-                    Spacer(minLength: 0)
-                    HStack(spacing: 48) {
-                        artwork(s).frame(width: min(geo.size.height * 0.6, 460))
-                        VStack(alignment: .leading, spacing: 26) {
-                            titles(s, alignment: .leading)
-                            transport(s)
-                            volumeRow
-                            actions(s)
-                        }
-                        .frame(maxWidth: 460)
+        let wide = size.width > 700 && size.width > size.height
+        if wide {
+            VStack(spacing: 0) {
+                topBar
+                Spacer(minLength: 0)
+                HStack(spacing: 48) {
+                    artwork(s).frame(width: min(size.height * 0.6, 460))
+                    VStack(alignment: .leading, spacing: 26) {
+                        titles(s, alignment: .leading)
+                        transport(s)
+                        volumeRow
+                        actions(s)
                     }
-                    Spacer(minLength: 0)
+                    .frame(maxWidth: 460)
                 }
-                .padding(.horizontal, 40)
-                .padding(.vertical, 20)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                VStack(spacing: 22) {
-                    topBar
-                    Spacer(minLength: 0)
-                    artwork(s).frame(maxWidth: min(geo.size.width - 64, 380))
-                    Spacer(minLength: 0)
-                    titles(s, alignment: .center)
-                    transport(s)
-                    volumeRow
-                    actions(s)
-                }
-                .padding(.horizontal, 28)
-                .padding(.vertical, 16)
+                Spacer(minLength: 0)
             }
+            .padding(.horizontal, 40)
+            .padding(.vertical, 20)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            VStack(spacing: 22) {
+                topBar
+                Spacer(minLength: 0)
+                artwork(s).frame(maxWidth: min(size.width - 64, 380))
+                Spacer(minLength: 0)
+                titles(s, alignment: .center)
+                transport(s)
+                volumeRow
+                actions(s)
+            }
+            .padding(.horizontal, 28)
+            .padding(.vertical, 16)
         }
         #endif
     }

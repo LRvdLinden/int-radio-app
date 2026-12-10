@@ -230,14 +230,15 @@ struct StationDetailView: View {
         }
     }
 
+    /// Vergelijkbare zenders (SPEC §4, zie SimilarStations)
     private func loadSimilar() async {
-        guard let tag = station.tagList.first else {
-            similar = .loaded([])
+        if let hit = SimilarStations.shared.cached(for: station) {
+            similar = .loaded(hit)
             return
         }
         similar = .loading
-        let country = station.countryCode.isEmpty ? nil : station.countryCode
-        let list = (try? await RadioBrowser.shared.byTag(tag, country: country, limit: 30)) ?? []
-        withAnimation { similar = .loaded(list.filter { $0.id != station.id }) }
+        let list = await SimilarStations.shared.stations(for: station)
+        guard !Task.isCancelled else { return }
+        withAnimation { similar = .loaded(list) }
     }
 }
