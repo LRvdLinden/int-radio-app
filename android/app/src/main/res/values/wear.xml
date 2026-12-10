@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wear OS: de Wear-app (android/wear) zoekt de telefoon-app via deze capability (WearSync) -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@array/android_wear_capabilities">
+    <string-array name="android_wear_capabilities" translatable="false">
+        <item>tunr_phone</item>
+    </string-array>
+</resources>

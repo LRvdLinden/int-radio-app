@@ -57,5 +57,18 @@
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
+        <!-- Wear OS-app (android/wear): opdrachten van het horloge en publiceren van favorieten/recent/nu speelt -->
+        <service
+            android:name=".wear.TunrWearListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/tunr/" />
+            </intent-filter>
+        </service>
+        <provider
+            android:name=".wear.WearSyncInitializer"
+            android:authorities="${applicationId}.wearsync"
+            android:exported="false" />
     </application>
 </manifest>

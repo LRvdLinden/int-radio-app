@@ -120,6 +120,9 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.fragment:fragment-ktx:1.8.5")
 
+    // Wear OS-app (android/wear): Wearable Data Layer (wear/WearSync.kt)
+    implementation("com.google.android.gms:play-services-wearable:19.0.0")
+
     // Wereldkaart (OpenStreetMap-tegels van CARTO, geen sleutel)
     implementation("org.osmdroid:osmdroid-android:6.1.20")
 }

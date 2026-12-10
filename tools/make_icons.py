@@ -9,6 +9,7 @@ met eronder de frequentieschaal met naald (zelfde motief als het woordmerk en de
 Uitvoer:
 - apple/Shared/Assets.xcassets   AppIcon (iOS 1024 + macOS), App Icon & Top Shelf Image (tvOS), AccentColor
 - android/app/src/main/res       adaptief icoon (voorgrond + verloop-achtergrond), mipmaps, tv_banner
+- android/wear/src/main/res      rond Wear OS-icoon (mipmaps)
 - website/                       favicon, apple-touch-icon, PWA-iconen, og-image
 - docs/brand/                    icon.png, wordmark.png (README), wordmark-white.png + wordmark-dark.png (presskit)
 """
@@ -408,6 +409,14 @@ def watch():
     write_json(cat / "Contents.json", {"info": {"author": "xcode", "version": 1}})
 
 
+def wear():
+    """Wear OS-app (android/wear/src/main/res): rond icoon (Wear OS toont app-iconen rond), mipmaps per dichtheid."""
+    res = root / "android/wear/src/main/res"
+    dens = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
+    for name, f in dens.items():
+        save(app_icon(int(48 * f), circle=True), res / f"mipmap-{name}/ic_launcher.png")
+
+
 def windows():
     """Windows-app (windows/src-tauri/icons): afgeronde tegel zoals Android/web, PNG's voor Tauri + icon.ico (16-256)."""
     out = root / "windows/src-tauri/icons"
@@ -424,6 +433,8 @@ if __name__ == "__main__":
         windows()
     elif sys.argv[1:] == ["watch"]:
         watch()
+    elif sys.argv[1:] == ["wear"]:
+        wear()
     else:
-        apple(); android(); web(); docs(); windows(); watch()
+        apple(); android(); web(); docs(); windows(); watch(); wear()
     print("ok")

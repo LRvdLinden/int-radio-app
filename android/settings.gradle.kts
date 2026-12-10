@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Tunr"
 include(":app")
+include(":wear")

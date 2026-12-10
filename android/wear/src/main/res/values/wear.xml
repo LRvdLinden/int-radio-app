@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Capability van de Wear-app (de telefoon-app heeft tunr_phone, zie android/app/src/main/res/values/wear.xml) -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@array/android_wear_capabilities">
+    <string-array name="android_wear_capabilities" translatable="false">
+        <item>tunr_wear</item>
+    </string-array>
+</resources>

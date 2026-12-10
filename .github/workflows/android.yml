@@ -4,6 +4,9 @@ name: Android
 # Als de build slaagt: de APK (Tunr-<versie>-build<N>.apk) en de AAB voor Google Play (Tunr-<versie>-build<N>.aab)
 # naar beheer.tunr.online (tab Downloads, onderdelen Android en Google Play), via
 # tools/beheer_upload.sh uit tunr-beheer. Nooit op GitHub (geen repo, geen release, geen artefact).
+# Daarna de Wear OS-app (module android/wear): Tunr-<versie>-build<N>-WearOS.apk (Beheer-platform wear) en
+# Tunr-<versie>-build<N>-WearOS.aab (Beheer-platform wearplay), zelfde sleutel; niet op tunr.online. Mislukt de upload
+# (bv. platform nog niet in Beheer), dan alleen een waarschuwing.
 # Secrets: FTP_SERVER, BEHEER_FTP_USERNAME, BEHEER_FTP_PASSWORD (zonder: overslaan met een waarschuwing).
 # Ondertekening: met de eigen release-sleutel uit de secrets TUNR_KEYSTORE_BASE64, TUNR_KEYSTORE_PASSWORD
 # (en optioneel TUNR_KEY_ALIAS, TUNR_KEY_PASSWORD). Zonder die secrets met android/ci-debug.keystore,
@@ -73,18 +76,6 @@ jobs:
         run: |
           grep -E "^e: |error:|FAILURE|What went wrong" -A3 build.log | head -200 || true
 
-      # Rapport op de branch ci-logs-android (latest.txt), zodat fouten ook buiten GitHub te lezen zijn
-      - name: Build-rapport op branch ci-logs-android
-        if: always() && github.event_name != 'pull_request'
-        run: |
-          mkdir -p "$RUNNER_TEMP/rep"
-          { echo "commit: $GITHUB_SHA"; echo "status: ${{ job.status }}"; echo
-            grep -E "^e: |^w: .*(deprecated|unused).{0,0}|error:|FAILURE|What went wrong" -A3 build.log 2>/dev/null | grep -v "^w: " | head -300 || true
-          } > "$RUNNER_TEMP/rep/latest.txt"
-          cd "$RUNNER_TEMP/rep" && git init -q && git checkout -q -b ci-logs-android && git add latest.txt
-          git -c user.name=github-actions -c user.email=actions@github.com commit -q -m "android $GITHUB_SHA [skip ci]"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-logs-android
-
       # beheer_upload.sh werkt het manifest bij; dezelfde build wordt vervangen, dus gewoon elke keer uploaden.
       - name: APK en AAB naar beheer.tunr.online (Downloads)
         if: github.event_name != 'pull_request'
@@ -137,3 +128,70 @@ jobs:
           SRC=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
           bash tools/site_download.sh android "$SRC" "$V" "$B"
           echo "- APK build $B → tunr.online/downloads/Tunr.apk" >> $GITHUB_STEP_SUMMARY
+
+      # Wear OS-app (android/wear): na de telefoon-app, zodat een fout hier de telefoonbuild niet tegenhoudt
+      - name: Build Wear OS (release-APK + AAB)
+        id: wear
+        run: |
+          set -o pipefail
+          ./gradlew :wear:assembleRelease :wear:bundleRelease --stacktrace --no-daemon 2>&1 | tee wear.log
+
+      - name: Foutenoverzicht Wear OS
+        if: failure() && steps.wear.outcome == 'failure'
+        run: |
+          grep -E "^e: |error:|FAILURE|What went wrong" -A3 wear.log | head -200 || true
+
+      # Wear-APK → platform wear, Wear-AAB → platform wearplay (beheer.tunr.online). Fout = alleen een waarschuwing.
+      - name: Wear OS-APK en -AAB naar beheer.tunr.online (Downloads)
+        if: github.event_name != 'pull_request' && steps.wear.outcome == 'success'
+        working-directory: .
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.BEHEER_FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.BEHEER_FTP_PASSWORD }}
+        run: |
+          if [ -z "$FTP_USERNAME" ] || [ -z "$FTP_PASSWORD" ] || [ -z "$FTP_SERVER" ]; then
+            echo "::warning::Secrets BEHEER_FTP_USERNAME/BEHEER_FTP_PASSWORD (of FTP_SERVER) ontbreken: Wear OS-builds niet geüpload."
+            exit 0
+          fi
+          V=$(grep -m1 '^TUNR_VERSION=' android/gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          B=$(grep -m1 '^TUNR_BUILD=' android/gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          APK="$RUNNER_TEMP/Tunr-$V-build$B-WearOS.apk"
+          AAB="$RUNNER_TEMP/Tunr-$V-build$B-WearOS.aab"
+          cp "$(ls android/wear/build/outputs/apk/release/*.apk | head -1)" "$APK"
+          cp "$(ls android/wear/build/outputs/bundle/release/*.aab | head -1)" "$AAB"
+          ls -lh "$APK" "$AAB"
+          awk -v b="Build $B" '/^## /{f=($0 ~ ("^## " b "( |$)"))?1:0; next} f' CHANGELOG.md 2>/dev/null | head -60 > "$RUNNER_TEMP/wear-notes.md" || true
+          [ -s "$RUNNER_TEMP/wear-notes.md" ] || echo "Tunr voor Wear OS — versie $V, build $B." > "$RUNNER_TEMP/wear-notes.md"
+          TOOLS="$RUNNER_TEMP/beheer-tools"
+          if [ ! -f "$TOOLS/beheer_upload.sh" ]; then
+            mkdir -p "$TOOLS"
+            RAW="https://raw.githubusercontent.com/LRvdLinden/tunr-beheer/main/tools"
+            curl -fsSL --retry 3 "$RAW/beheer_upload.sh" -o "$TOOLS/beheer_upload.sh" || { echo "::warning::beheer_upload.sh niet op te halen: Wear OS-builds niet geüpload."; exit 0; }
+            curl -fsSL --retry 3 "$RAW/ftps.sh" -o "$TOOLS/ftps.sh" || rm -f "$TOOLS/ftps.sh"
+            chmod +x "$TOOLS"/*.sh
+          fi
+          if bash "$TOOLS/beheer_upload.sh" wear "$APK" "$V" "$B" "$RUNNER_TEMP/wear-notes.md"; then
+            echo "- Wear OS-APK build $B → beheer.tunr.online (Downloads, Wear OS)" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "::warning::Wear OS-APK niet naar beheer.tunr.online (platform wear nog niet beschikbaar?)."
+          fi
+          if bash "$TOOLS/beheer_upload.sh" wearplay "$AAB" "$V" "$B" "$RUNNER_TEMP/wear-notes.md"; then
+            echo "- Wear OS-AAB build $B → beheer.tunr.online (Downloads, Wear OS Google Play)" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "::warning::Wear OS-AAB niet naar beheer.tunr.online (platform wearplay nog niet beschikbaar?)."
+          fi
+
+      # Rapport op de branch ci-logs-android (latest.txt), zodat fouten ook buiten GitHub te lezen zijn
+      - name: Build-rapport op branch ci-logs-android
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          mkdir -p "$RUNNER_TEMP/rep"
+          { echo "commit: $GITHUB_SHA"; echo "status: ${{ job.status }}"; echo
+            grep -E "^e: |^w: .*(deprecated|unused).{0,0}|error:|FAILURE|What went wrong" -A3 build.log 2>/dev/null | grep -v "^w: " | head -300 || true
+            echo; echo "== Wear OS =="
+            grep -E "^e: |error:|FAILURE|What went wrong" -A3 wear.log 2>/dev/null | head -200 || true
+          } > "$RUNNER_TEMP/rep/latest.txt"
+          cd "$RUNNER_TEMP/rep" && git init -q && git checkout -q -b ci-logs-android && git add latest.txt
+          git -c user.name=github-actions -c user.email=actions@github.com commit -q -m "android $GITHUB_SHA [skip ci]"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-logs-android

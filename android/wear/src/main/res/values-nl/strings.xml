@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="on_watch">OP HET HORLOGE</string>
+    <string name="on_phone">OP DE TELEFOON</string>
+    <string name="failed">Deze zender speelt nu niet.</string>
+    <string name="nothing">Er speelt niets</string>
+    <string name="nothing_hint">Kies een zender bij Favorieten of Ontdekken.</string>
+    <string name="previous">Vorige zender</string>
+    <string name="next">Volgende zender</string>
+    <string name="play">Afspelen</string>
+    <string name="pause">Pauzeren</string>
+    <string name="favorite">Favoriet</string>
+    <string name="volume">Volume</string>
+    <string name="favorites">Favorieten</string>
+    <string name="favorites_empty">Je favorieten van de telefoon-app verschijnen hier.</string>
+    <string name="recents">Recent</string>
+    <string name="library">Bibliotheek</string>
+    <string name="search">Zoek een zender</string>
+    <string name="results">Resultaten</string>
+    <string name="no_results">Niets gevonden</string>
+    <string name="retry">Opnieuw proberen</string>
+    <string name="discover">Ontdekken</string>
+    <string name="popular_world">Populair wereldwijd</string>
+    <string name="popular_in">Populair in %1$s</string>
+    <string name="play_on">Afspelen op</string>
+    <string name="target_phone">Telefoon</string>
+    <string name="target_watch">Horloge</string>
+    <string name="target_phone_hint">Het horloge is de afstandsbediening: de zender speelt op je telefoon. Is die niet in de buurt, dan speelt hij op het horloge.</string>
+    <string name="target_watch_hint">De zender speelt op het horloge zelf, via een koptelefoon of speaker met Bluetooth.</string>
+    <string name="stats">Anonieme gebruiksstatistieken</string>
+    <string name="stats_hint">Geen persoonsgegevens: alleen type horloge, versie, land, taal en een willekeurig nummer, hooguit twee keer per dag.</string>
+    <string name="phone">Telefoon</string>
+    <string name="connected">Verbonden</string>
+    <string name="not_connected">Niet verbonden</string>
+    <string name="settings">Instellingen</string>
+    <string name="more_apps">Meer apps van de ontwikkelaar</string>
+    <string name="more_apps_sub">Apps voor iPhone, iPad, Apple TV en Homey</string>
+    <string name="view">Bekijk</string>
+    <string name="opened_on_phone">Geopend op je telefoon</string>
+    <string name="headphones_title">Koppel een koptelefoon</string>
+    <string name="headphones_text">Koppel een Bluetooth-koptelefoon of -speaker om op je horloge te luisteren.</string>
+    <string name="headphones_connect">Koppelen</string>
+    <string name="cancel">Annuleren</string>
+    <string name="version">Versie</string>
+    <string name="channel_name">Afspelen</string>
+</resources>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tunr voor Wear OS (Engels; Nederlands in values-nl). Zelfde teksten als de Apple Watch-app. -->
+<resources>
+    <string name="app_name" translatable="false">Tunr</string>
+    <string name="on_watch">ON WATCH</string>
+    <string name="on_phone">ON PHONE</string>
+    <string name="failed">This station isn\'t playing right now.</string>
+    <string name="nothing">Nothing playing</string>
+    <string name="nothing_hint">Pick a station in Favorites or Discover.</string>
+    <string name="previous">Previous station</string>
+    <string name="next">Next station</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="favorite">Favorite</string>
+    <string name="volume">Volume</string>
+    <string name="favorites">Favorites</string>
+    <string name="favorites_empty">Your favorites from the phone app show up here.</string>
+    <string name="recents">Recent</string>
+    <string name="library">Library</string>
+    <string name="search">Search for a station</string>
+    <string name="results">Results</string>
+    <string name="no_results">Nothing found</string>
+    <string name="retry">Try again</string>
+    <string name="discover">Discover</string>
+    <string name="popular_world">Popular worldwide</string>
+    <string name="popular_in">Popular in %1$s</string>
+    <string name="play_on">Play on</string>
+    <string name="target_phone">Phone</string>
+    <string name="target_watch">Watch</string>
+    <string name="target_phone_hint">Your watch is the remote: the station plays on your phone. If it isn\'t nearby, it plays on the watch.</string>
+    <string name="target_watch_hint">The station plays on the watch itself, through Bluetooth headphones or a Bluetooth speaker.</string>
+    <string name="stats">Anonymous usage statistics</string>
+    <string name="stats_hint">No personal data: only watch type, version, country, language and a random number, at most twice a day.</string>
+    <string name="phone">Phone</string>
+    <string name="connected">Connected</string>
+    <string name="not_connected">Not connected</string>
+    <string name="settings">Settings</string>
+    <string name="more_apps">More apps from the developer</string>
+    <string name="more_apps_sub">Apps for iPhone, iPad, Apple TV and Homey</string>
+    <string name="view">View</string>
+    <string name="opened_on_phone">Opened on your phone</string>
+    <string name="headphones_title">Connect headphones</string>
+    <string name="headphones_text">To listen on your watch, connect Bluetooth headphones or a speaker.</string>
+    <string name="headphones_connect">Connect</string>
+    <string name="cancel">Cancel</string>
+    <string name="version">Version</string>
+    <string name="channel_name">Playback</string>
+</resources>
