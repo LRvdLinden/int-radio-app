@@ -223,11 +223,11 @@ fun plainText(raw: String): String {
     return text.replace(' ', ' ').replace(Regex("[ \\t]+"), " ").replace(Regex("\\n{3,}"), "\n\n").trim()
 }
 
-/** iTunes-artwork altijd in 600×600 (SPEC §8) */
-fun art600(url: String?): String {
+/** iTunes-artwork altijd in de grootste maat, 1400×1400 (build 52, SPEC §3): `…/600x600bb.jpg` → `…/1400x1400bb.jpg` */
+fun artLarge(url: String?): String {
     val u = url?.trim().orEmpty()
     if (u.isEmpty()) return ""
-    return u.replace(Regex("/\\d+x\\d+(bb|cc|sr)?\\.(jpg|png|webp)"), "/600x600bb.jpg")
+    return u.replace(Regex("/\\d+x\\d+(bb|cc|sr)?(-\\d+)?\\.(jpg|png|webp)"), "/1400x1400bb.jpg")
 }
 
 /** Podcastgenres (SPEC §8): iTunes genre-id → tekst-sleutel in PodcastGenres */

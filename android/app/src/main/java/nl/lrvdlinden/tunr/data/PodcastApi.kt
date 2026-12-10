@@ -91,7 +91,7 @@ object PodcastApi {
                     id = id,
                     name = o.str("name").orEmpty(),
                     artist = o.str("artistName").orEmpty(),
-                    artwork = art600(o.str("artworkUrl100")),
+                    artwork = artLarge(o.str("artworkUrl100")),
                     genre = genre,
                 )
             }.distinctBy { it.id }
@@ -126,7 +126,7 @@ object PodcastApi {
                     id = id,
                     name = o.obj("im:name")?.str("label").orEmpty(),
                     artist = o.obj("im:artist")?.str("label").orEmpty(),
-                    artwork = art600(image?.str("label")),
+                    artwork = artLarge(image?.str("label")),
                     genre = o.obj("category")?.obj("attributes")?.str("label").orEmpty(),
                 )
             }.distinctBy { it.id }
@@ -151,7 +151,9 @@ object PodcastApi {
     }
 
     /** Podcast + afleveringen (nieuwste eerst). Null als iTunes de podcast niet kent. */
-    suspend fun lookup(podcastId: String, cc: String, force: Boolean = false): Pair<Podcast, List<Episode>>? {
+    suspend fun lookup(
+        podcastId: String, cc: String, force: Boolean = false, feedBytes: Long = FEED_BYTES_FULL,
+    ): Pair<Podcast, List<Episode>>? {
         if (podcastId.isBlank()) return null
         val url = "https://itunes.apple.com/lookup".toHttpUrl().newBuilder()
             .addQueryParameter("id", podcastId)
@@ -169,7 +171,102 @@ object PodcastApi {
                 .distinctBy { it.id }
                 .sortedByDescending { it.releaseDate }
             podcast to episodes
-        }.also { result -> result?.second?.let { EpisodeCache.putAll(it) } }
+        }?.let { withFeedArt(it, feedBytes) }
+            .also { result -> result?.second?.let { EpisodeCache.putAll(it) } }
+    }
+
+    // MARK: covers uit de RSS-feed (SPEC §3)
+
+    /** Covers uit een feed: per aflevering (`<itunes:image href>` in `<item>`) en die van het kanaal */
+    private class FeedArt(val channel: String?, val byUrl: Map<String, String>, val byTitle: Map<String, String>)
+
+    private const val FEED_BYTES_FULL = 3L * 1024 * 1024
+    private const val FEED_BYTES_HEAD = 256L * 1024
+    private val feedArtCache = ConcurrentHashMap<String, Pair<Long, FeedArt?>>()
+
+    /**
+     * Afleveringen hun eigen cover uit de RSS geven (als die er is, anders de podcastcover); heeft de podcast geen
+     * iTunes-cover, dan die van de feed (`<channel><itunes:image>` of `<image><url>`). Mislukt de feed: ongewijzigd.
+     */
+    private suspend fun withFeedArt(result: Pair<Podcast, List<Episode>>, maxBytes: Long): Pair<Podcast, List<Episode>> {
+        val (podcast, episodes) = result
+        val art = feedArt(podcast.feedUrl, maxBytes) ?: return result
+        val cover = podcast.artwork.ifEmpty { art.channel.orEmpty() }
+        val p = podcast.copy(artwork = cover)
+        val list = episodes.map { e ->
+            val own = titleKey(e.title).takeIf { it.isNotEmpty() }?.let { art.byTitle[it] } ?: art.byUrl[urlKey(e.url)]?.takeIf { it.isNotEmpty() }
+            e.copy(
+                podcastArtwork = cover,
+                artwork = own ?: e.artwork.ifEmpty { cover },
+            )
+        }
+        return p to list
+    }
+
+    /** Bestandsnaam van de audio (zonder query): iTunes en de feed gebruiken soms andere tracking-voorvoegsels */
+    private fun urlKey(u: String): String = u.trim().substringBefore('?').substringBefore('#').substringAfterLast('/').lowercase()
+
+    private fun titleKey(t: String): String = t.lowercase().filter { it.isLetterOrDigit() }
+
+    private fun xmlText(x: String): String = x.replace("<![CDATA[", "").replace("]]>", "")
+        .replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'")
+        .replace("&lt;", "<").replace("&gt;", ">").trim()
+
+    private val ITUNES_IMAGE = Regex("<itunes:image[^>]*\\bhref\\s*=\\s*[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE)
+    private val ENCLOSURE = Regex("<enclosure[^>]*\\burl\\s*=\\s*[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE)
+    private val TITLE = Regex("<title[^>]*>([\\s\\S]*?)</title>", RegexOption.IGNORE_CASE)
+    private val IMAGE_URL = Regex("<image[^>]*>[\\s\\S]*?<url[^>]*>([\\s\\S]*?)</url>", RegexOption.IGNORE_CASE)
+
+    private suspend fun feedArt(feedUrl: String, maxBytes: Long): FeedArt? {
+        val url = feedUrl.trim()
+        if (!url.startsWith("http")) return null
+        val key = "$maxBytes|$url"
+        val now = System.currentTimeMillis()
+        feedArtCache[key]?.let { (t, art) -> if (now - t < TTL_EPISODES) return art }
+        val art = withContext<FeedArt?>(Dispatchers.IO) {
+            runCatching {
+                val req = okhttp3.Request.Builder().url(url).header("Accept", "application/rss+xml, application/xml, text/xml").build()
+                Http.client.newBuilder().callTimeout(6, java.util.concurrent.TimeUnit.SECONDS).build()
+                    .newCall(req).execute().use { resp ->
+                        if (!resp.isSuccessful) return@use null
+                        val source = resp.body?.source() ?: return@use null
+                        source.request(maxBytes)
+                        parseFeedArt(source.buffer.snapshot().utf8())
+                    }
+            }.getOrNull()
+        }
+        feedArtCache[key] = now to art
+        return art
+    }
+
+    private fun parseFeedArt(xml: String): FeedArt {
+        val firstItem = xml.indexOf("<item").let { if (it < 0) xml.length else it }
+        val head = xml.substring(0, firstItem)
+        val channel = (ITUNES_IMAGE.find(head)?.groupValues?.get(1) ?: IMAGE_URL.find(head)?.groupValues?.get(1))
+            ?.let { xmlText(it) }?.takeIf { it.startsWith("http") }
+            ?.let { if (it.startsWith("http://")) "https://" + it.removePrefix("http://") else it }
+        val byUrl = HashMap<String, String>()
+        val byTitle = HashMap<String, String>()
+        var pos = firstItem
+        while (pos < xml.length) {
+            val end = xml.indexOf("</item>", pos).let { if (it < 0) xml.length else it }
+            val item = xml.substring(pos, end)
+            val img = ITUNES_IMAGE.find(item)?.groupValues?.get(1)?.let { xmlText(it) }
+                ?.takeIf { it.startsWith("http") }
+                ?.let { if (it.startsWith("http://")) "https://" + it.removePrefix("http://") else it }
+            // alleen een eigen cover telt (gelijk aan die van het kanaal = geen eigen cover)
+            if (img != null && img != channel) {
+                ENCLOSURE.find(item)?.groupValues?.get(1)?.let { u ->
+                    // zelfde bestandsnaam bij meerdere afleveringen: onbruikbaar ("")
+                    val k = urlKey(xmlText(u)); byUrl[k] = if (byUrl.containsKey(k)) "" else img
+                }
+                TITLE.find(item)?.groupValues?.get(1)?.let { byTitle[titleKey(xmlText(it))] = img }
+            }
+            val next = xml.indexOf("<item", end)
+            if (next < 0) break
+            pos = next
+        }
+        return FeedArt(channel, byUrl, byTitle)
     }
 
     private val descriptions = ConcurrentHashMap<String, String>()
@@ -204,7 +301,7 @@ object PodcastApi {
 
     /** Nieuwste aflevering van een podcast (Ontdek → Nieuwe afleveringen) */
     suspend fun latestEpisode(podcast: Podcast, cc: String): Episode? =
-        runCatching { lookup(podcast.id, cc)?.second?.firstOrNull() }.getOrNull()
+        runCatching { lookup(podcast.id, cc, feedBytes = FEED_BYTES_HEAD)?.second?.firstOrNull() }.getOrNull()
 
     // MARK: JSON → modellen
 
@@ -214,7 +311,7 @@ object PodcastApi {
             id = id,
             name = str("collectionName") ?: str("trackName").orEmpty(),
             artist = str("artistName").orEmpty(),
-            artwork = art600(str("artworkUrl600") ?: str("artworkUrl100") ?: str("artworkUrl60")),
+            artwork = artLarge(str("artworkUrl600") ?: str("artworkUrl100") ?: str("artworkUrl60")),
             feedUrl = str("feedUrl").orEmpty(),
             genre = str("primaryGenreName").orEmpty().takeIf { !it.equals("Podcasts", true) }.orEmpty(),
             trackCount = str("trackCount")?.toIntOrNull() ?: 0,
@@ -237,7 +334,7 @@ object PodcastApi {
             releaseDate = str("releaseDate").orEmpty(),
             durationMs = str("trackTimeMillis")?.toDoubleOrNull()?.toLong() ?: 0L,
             url = url,
-            artwork = art600(str("artworkUrl600") ?: str("artworkUrl160")),
+            artwork = artLarge(str("artworkUrl600") ?: str("artworkUrl160")),
             fileExtension = str("episodeFileExtension").orEmpty(),
         )
     }
