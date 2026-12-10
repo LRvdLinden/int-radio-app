@@ -144,3 +144,7 @@ struct CastButton: UIViewRepresentable {
     func updateUIView(_ uiView: GCKUICastButton, context: Context) {}
 }
 #endif
+
+#if os(iOS) && !canImport(GoogleCast)
+#error("GoogleCast ontbreekt in de iOS-build (controle, tijdelijk)")
+#endif
