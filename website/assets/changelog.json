@@ -1,6 +1,114 @@
 {
   "builds": [
     {
+      "build": 52,
+      "version": "1.0.0",
+      "date": "2026-12-10",
+      "items": [
+        {
+          "type": "new",
+          "platforms": [
+            "wearos"
+          ],
+          "nl": "Tunr voor Wear OS: bedien de radio op je telefoon vanaf je horloge, of luister op het horloge zelf met een Bluetooth-koptelefoon. Met je favorieten en recente zenders, populaire zenders in je land en zoeken.",
+          "en": "Tunr for Wear OS: control the radio on your phone from your watch, or listen on the watch itself with Bluetooth headphones. With your favorites and recent stations, popular stations in your country, and search."
+        },
+        {
+          "type": "new",
+          "platforms": [
+            "ios",
+            "ipados",
+            "android"
+          ],
+          "nl": "Chromecast: stream de radio en podcasts naar je Google Cast-speakers en -tv's met de Cast-knop in de speler.",
+          "en": "Chromecast: stream radio and podcasts to your Google Cast speakers and TVs with the Cast button in the player."
+        },
+        {
+          "type": "new",
+          "platforms": [
+            "android"
+          ],
+          "nl": "Widgets op het startscherm: \"Nu speelt\" met bediening en \"Favorieten\" om met één tik een zender te starten.",
+          "en": "Home screen widgets: \"Now Playing\" with controls and \"Favorites\" to start a station with one tap."
+        },
+        {
+          "type": "new",
+          "platforms": [
+            "ios",
+            "ipados",
+            "macos",
+            "tvos",
+            "android",
+            "androidtv",
+            "windows"
+          ],
+          "nl": "Vergelijkbare zenders: onder de speler en bij zenderinfo zie je zenders met hetzelfde genre uit hetzelfde land.",
+          "en": "Similar stations: below the player and in station info you'll find stations with the same genre from the same country."
+        },
+        {
+          "type": "improved",
+          "platforms": [
+            "ios",
+            "ipados",
+            "macos",
+            "tvos",
+            "android",
+            "androidtv",
+            "windows",
+            "watchos",
+            "wearos"
+          ],
+          "nl": "Betere zenderlogo's: Tunr vindt het logo nu ook als dezelfde zender onder een andere vermelding staat, en probeert het app-icoon van de website van de zender.",
+          "en": "Better station logos: Tunr now finds the logo even when the same station is listed under another entry, and tries the app icon from the station's website."
+        },
+        {
+          "type": "improved",
+          "platforms": [
+            "ios",
+            "ipados",
+            "macos",
+            "tvos",
+            "android",
+            "androidtv"
+          ],
+          "nl": "Albumhoezen bij Nu speelt: scherper (1000 px), vaker gevonden dankzij een tweede bron, en minder vaak een verkeerde hoes.",
+          "en": "Album covers in Now Playing: sharper (1000 px), found more often thanks to a second source, and wrong covers less often."
+        },
+        {
+          "type": "improved",
+          "platforms": [
+            "ios",
+            "ipados",
+            "macos",
+            "tvos",
+            "android",
+            "androidtv",
+            "windows"
+          ],
+          "nl": "Podcastcovers in de hoogste kwaliteit, en afleveringen met hun eigen afbeelding als de podcast die heeft.",
+          "en": "Podcast covers in the highest quality, and episodes with their own artwork when the podcast has it."
+        },
+        {
+          "type": "improved",
+          "platforms": [
+            "android",
+            "androidtv",
+            "windows"
+          ],
+          "nl": "De kaart \"Meer apps van de ontwikkelaar\" in Instellingen heeft nu de huisstijl van lrvdlinden.app.",
+          "en": "The \"More apps from the developer\" card in Settings now has the lrvdlinden.app look."
+        },
+        {
+          "type": "improved",
+          "platforms": [
+            "web"
+          ],
+          "nl": "tunr.online: Wear OS, Chromecast en de Android-widgets staan bij de apparaten en downloads.",
+          "en": "tunr.online: Wear OS, Chromecast and the Android widgets are listed with the devices and downloads."
+        }
+      ]
+    },
+    {
       "build": 51,
       "version": "1.0.0",
       "date": "2026-11-02",

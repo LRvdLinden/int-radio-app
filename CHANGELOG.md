@@ -4,6 +4,33 @@ Alle wijzigingen per build, met de versie erbij. Buildnummers zijn één doorlop
 
 Ook online: de pagina *changelog* op de website.
 
+## Build 52 · versie 1.0.0
+_2026-12-10_
+
+**Nieuw**
+
+- Tunr voor Wear OS: bedien de radio op je telefoon vanaf je horloge, of luister op het horloge zelf met een Bluetooth-koptelefoon. Met je favorieten en recente zenders, populaire zenders in je land en zoeken. _(Wear OS)_  
+  <sub>Tunr for Wear OS: control the radio on your phone from your watch, or listen on the watch itself with Bluetooth headphones. With your favorites and recent stations, popular stations in your country, and search.</sub>
+- Chromecast: stream de radio en podcasts naar je Google Cast-speakers en -tv's met de Cast-knop in de speler. _(iPhone, iPad, Android)_  
+  <sub>Chromecast: stream radio and podcasts to your Google Cast speakers and TVs with the Cast button in the player.</sub>
+- Widgets op het startscherm: "Nu speelt" met bediening en "Favorieten" om met één tik een zender te starten. _(Android)_  
+  <sub>Home screen widgets: "Now Playing" with controls and "Favorites" to start a station with one tap.</sub>
+- Vergelijkbare zenders: onder de speler en bij zenderinfo zie je zenders met hetzelfde genre uit hetzelfde land. _(iPhone, iPad, Mac, Apple TV, Android, Android TV, Windows)_  
+  <sub>Similar stations: below the player and in station info you'll find stations with the same genre from the same country.</sub>
+
+**Verbeterd**
+
+- Betere zenderlogo's: Tunr vindt het logo nu ook als dezelfde zender onder een andere vermelding staat, en probeert het app-icoon van de website van de zender. _(iPhone, iPad, Mac, Apple TV, Android, Android TV, Windows, Apple Watch, Wear OS)_  
+  <sub>Better station logos: Tunr now finds the logo even when the same station is listed under another entry, and tries the app icon from the station's website.</sub>
+- Albumhoezen bij Nu speelt: scherper (1000 px), vaker gevonden dankzij een tweede bron, en minder vaak een verkeerde hoes. _(iPhone, iPad, Mac, Apple TV, Android, Android TV)_  
+  <sub>Album covers in Now Playing: sharper (1000 px), found more often thanks to a second source, and wrong covers less often.</sub>
+- Podcastcovers in de hoogste kwaliteit, en afleveringen met hun eigen afbeelding als de podcast die heeft. _(iPhone, iPad, Mac, Apple TV, Android, Android TV, Windows)_  
+  <sub>Podcast covers in the highest quality, and episodes with their own artwork when the podcast has it.</sub>
+- De kaart "Meer apps van de ontwikkelaar" in Instellingen heeft nu de huisstijl van lrvdlinden.app. _(Android, Android TV, Windows)_  
+  <sub>The "More apps from the developer" card in Settings now has the lrvdlinden.app look.</sub>
+- tunr.online: Wear OS, Chromecast en de Android-widgets staan bij de apparaten en downloads. _(Website)_  
+  <sub>tunr.online: Wear OS, Chromecast and the Android widgets are listed with the devices and downloads.</sub>
+
 ## Build 51 · versie 1.0.0
 _2026-11-02_
 

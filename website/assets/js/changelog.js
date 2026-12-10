@@ -29,6 +29,7 @@
     watchos: S('<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3"/>'),
     carplay: S('<path d="M5 11.5 6.8 6.4A2 2 0 0 1 8.7 5h6.6a2 2 0 0 1 1.9 1.4l1.8 5.1"/><rect x="3" y="11.5" width="18" height="6" rx="1.8"/><path d="M7 20v-2.5M17 20v-2.5"/>'),
     android: S('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><circle cx="12" cy="5.2" r=".7" fill="currentColor"/>'),
+    wearos: S('<circle cx="12" cy="12" r="5.5"/><path d="M9 6.8l.8-3.8h4.4l.8 3.8M9 17.2l.8 3.8h4.4l.8-3.8M12 9.8V12l1.5 1"/>'),
     androidtv: S('<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8.5 20.5h7M12 17v3.5"/>'),
     windows: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.6l7.4-1.02v7.07H3zM11.4 4.45L21 3.1v8.55h-9.6zM3 12.6h7.4v7.07L3 18.65zM11.4 12.6H21v8.3l-9.6-1.35z"/></svg>',
     web: S('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
@@ -36,8 +37,8 @@
   };
   // [sleutel, naam, kleurklasse]
   var P = [['ios', 'iPhone', ''], ['ipados', 'iPad', ''], ['macos', 'Mac', ''], ['tvos', 'Apple TV', ''], ['watchos', 'Apple Watch', ''], ['carplay', 'CarPlay', 'car'],
-           ['android', 'Android', 'and'], ['androidtv', 'Android TV', 'and'], ['windows', 'Windows', 'win'], ['web', 'Website', 'web']];
-  // "Alle apps" = alle apps (CarPlay, Apple Watch en Windows tellen mee als ze erbij staan, maar zijn niet verplicht; zelfde regel als make_changelog.py)
+           ['android', 'Android', 'and'], ['androidtv', 'Android TV', 'and'], ['wearos', 'Wear OS', 'and'], ['windows', 'Windows', 'win'], ['web', 'Website', 'web']];
+  // "Alle apps" = alle apps (CarPlay, Apple Watch, Wear OS en Windows tellen mee als ze erbij staan, maar zijn niet verplicht; zelfde regel als make_changelog.py)
   var APPS = ['ios', 'ipados', 'macos', 'tvos', 'android', 'androidtv', 'web'];
 
   var q = new URLSearchParams(location.search);
