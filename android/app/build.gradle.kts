@@ -123,6 +123,9 @@ dependencies {
     // Wear OS-app (android/wear): Wearable Data Layer (wear/WearSync.kt)
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
 
+    // Widgets op het startscherm ("Nu speelt" en "Favorieten")
+    implementation("androidx.glance:glance-appwidget:1.1.1")
+
     // Wereldkaart (OpenStreetMap-tegels van CARTO, geen sleutel)
     implementation("org.osmdroid:osmdroid-android:6.1.20")
 }

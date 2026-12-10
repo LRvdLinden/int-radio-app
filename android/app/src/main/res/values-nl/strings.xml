@@ -227,4 +227,12 @@
     <string name="more_apps_sub">Apps voor iPhone, iPad, Apple TV en Homey</string>
     <string name="view">Bekijk</string>
     <string name="cast">Casten naar apparaat</string>
+    <string name="widget_now_playing">Nu speelt</string>
+    <string name="widget_now_playing_desc">Zender of aflevering met hoes, \"Titel - Artiest\" en vorige, afspelen/pauze en volgende</string>
+    <string name="widget_favorites">Favorieten</string>
+    <string name="widget_favorites_desc">Je eerste favoriete zenders; tik om af te spelen</string>
+    <string name="widget_tap_to_play">Tik op afspelen om de radio te starten</string>
+    <string name="widget_no_favorites">Nog geen favorieten. Voeg zenders toe in Tunr met het hartje.</string>
+    <string name="widget_preview_station">Jouw zender</string>
+    <string name="widget_preview_track">Titel - Artiest</string>
 </resources>

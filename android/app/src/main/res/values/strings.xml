@@ -229,4 +229,12 @@
     <string name="more_apps_sub">Apps for iPhone, iPad, Apple TV and Homey</string>
     <string name="view">View</string>
     <string name="cast">Cast to device</string>
+    <string name="widget_now_playing">Now playing</string>
+    <string name="widget_now_playing_desc">Station or episode with artwork, \"Title - Artist\" and previous, play/pause and next</string>
+    <string name="widget_favorites">Favorites</string>
+    <string name="widget_favorites_desc">Your first favorite stations; tap one to play it</string>
+    <string name="widget_tap_to_play">Tap play to start the radio</string>
+    <string name="widget_no_favorites">No favorites yet. Add stations in Tunr with the heart.</string>
+    <string name="widget_preview_station">Your station</string>
+    <string name="widget_preview_track">Title - Artist</string>
 </resources>

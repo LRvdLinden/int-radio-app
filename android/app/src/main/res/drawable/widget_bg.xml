@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Achtergrond van de widgets: donker (tunr_bg → tunr_surface) met een oranje gloed linksboven -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp" />
+            <gradient android:angle="270" android:startColor="#FF16161A" android:endColor="#FF0A0A0C" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp" />
+            <gradient android:type="radial" android:gradientRadius="220dp" android:centerX="0" android:centerY="0"
+                android:startColor="#38FF5A1F" android:endColor="#00FF5A1F" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp" />
+            <stroke android:width="1dp" android:color="#14FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

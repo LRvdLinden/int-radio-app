@@ -30,6 +30,8 @@ class TunrApp : Application(), ImageLoaderFactory {
         IconMap.init(this)
         Library.init(this)
         PodcastApi.init(this)
+        // widget "Favorieten" bijwerken bij elke wijziging (telefoon/tablet)
+        if (!Device.isTV) nl.lrvdlinden.tunr.widget.WidgetUpdater.watchFavorites(this)
     }
 
     /** Coil gebruikt onze OkHttp-client (eigen User-Agent) en een ruime schijfcache voor zenderlogo's. */

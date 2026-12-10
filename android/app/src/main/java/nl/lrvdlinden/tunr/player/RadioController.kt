@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import nl.lrvdlinden.tunr.AppScope
 import nl.lrvdlinden.tunr.data.Episode
 import nl.lrvdlinden.tunr.data.EpisodeCache
@@ -108,6 +109,24 @@ object RadioController {
             pending = null
         }, ContextCompat.getMainExecutor(app))
     }
+
+    /**
+     * Verbinden en wachten tot de MediaController er is (widgets: de app kan gesloten zijn). Null als dat niet lukt
+     * binnen [timeoutMs].
+     */
+    suspend fun awaitConnected(context: Context, timeoutMs: Long = 6_000): MediaController? {
+        controller?.let { return it }
+        return withTimeoutOrNull(timeoutMs) {
+            while (controller == null) {
+                if (future == null) connect(context)
+                delay(50)
+            }
+            controller
+        }
+    }
+
+    /** Is er iets geladen in de speler (ook als de app net gestart is door een widget)? */
+    val hasItems: Boolean get() = (controller?.mediaItemCount ?: 0) > 0
 
     private fun withController(block: (MediaController) -> Unit) {
         val c = controller

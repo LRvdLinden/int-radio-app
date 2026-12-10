@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voorbeeld in de widgetkiezer vóór Android 12 (daarna: previewLayout) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/widget_bg" android:width="250dp" android:height="110dp" />
+    <item android:drawable="@drawable/tunr_symbol" android:gravity="center" android:width="48dp" android:height="48dp" />
+</layer-list>

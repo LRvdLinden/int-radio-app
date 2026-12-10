@@ -59,6 +59,9 @@ import nl.lrvdlinden.tunr.data.RadioBrowser
 import nl.lrvdlinden.tunr.data.Station
 import nl.lrvdlinden.tunr.data.Stats
 import nl.lrvdlinden.tunr.data.localizedCountryName
+import nl.lrvdlinden.tunr.widget.WidgetNowPlaying
+import nl.lrvdlinden.tunr.widget.WidgetStore
+import nl.lrvdlinden.tunr.widget.WidgetUpdater
 
 /**
  * Afspelen op de achtergrond: ExoPlayer + MediaLibrarySession (mediamelding, vergrendelscherm, koptelefoonknoppen,
@@ -172,6 +175,11 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         saveEpisodeProgress()
+        // widget: niets speelt meer (laatste zender blijft staan)
+        WidgetStore.read(this)?.let { last ->
+            val app = applicationContext
+            nl.lrvdlinden.tunr.AppScope.launch { WidgetUpdater.nowPlaying(app, last.copy(playing = false)) }
+        }
         scope.cancel()
         cast?.setSessionAvailabilityListener(null)
         cast?.release()
@@ -185,6 +193,10 @@ class PlaybackService : MediaLibraryService() {
     // MARK: speler-gebeurtenissen
 
     private val listener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            scheduleWidgetUpdate()
+        }
+
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             // Aflevering: de vorige bewaren (of als beluisterd markeren als hij vanzelf afliep), dan hervatten
             onEpisodeTransition(mediaItem, reason)
@@ -238,6 +250,43 @@ class PlaybackService : MediaLibraryService() {
             exo.prepare()
             exo.play()
         }
+    }
+
+    // MARK: widget "Nu speelt" (telefoon/tablet)
+
+    private var widgetJob: Job? = null
+
+    private fun scheduleWidgetUpdate() {
+        widgetJob?.cancel()
+        widgetJob = scope.launch {
+            delay(400)
+            WidgetUpdater.nowPlaying(this@PlaybackService, widgetSnapshot() ?: return@launch)
+        }
+    }
+
+    /** Wat de widget moet tonen, uit de speler (null = niets geladen: de widget houdt het laatste, gepauzeerd) */
+    private fun widgetSnapshot(): WidgetNowPlaying? {
+        val p = player
+        val item = p.currentMediaItem
+        val active = p.isPlaying || (p.playWhenReady && p.playbackState == Player.STATE_BUFFERING)
+        if (item == null) return WidgetStore.read(this)?.copy(playing = false)
+        val ex = item.mediaMetadata.extras
+        val ep = episodeIdOf(item.mediaId)?.let { EpisodeCache[it] }
+        if (ep != null) {
+            return WidgetNowPlaying(episode = ep, title = ep.podcastName, subtitle = ep.displayTitle,
+                art = ep.art.takeIf { it.startsWith("http") }, playing = active)
+        }
+        val st = StationCache[item.mediaId]
+        val npTitle = ex?.getString(Extras.NP_TITLE)
+        val npArtist = ex?.getString(Extras.NP_ARTIST)
+        return WidgetNowPlaying(
+            station = st,
+            title = st?.displayName ?: item.mediaMetadata.station?.toString() ?: item.mediaMetadata.title?.toString().orEmpty(),
+            subtitle = if (!npTitle.isNullOrBlank()) listOfNotNull(npTitle, npArtist?.takeIf { it.isNotBlank() }).joinToString(" - ")
+                else st?.genresLine.orEmpty(),
+            art = ex?.getString(Extras.NP_ART) ?: st?.let { LogoSources.best(it) },
+            playing = active,
+        )
     }
 
     // MARK: afleveringen: positie onthouden en hervatten (SPEC §8)

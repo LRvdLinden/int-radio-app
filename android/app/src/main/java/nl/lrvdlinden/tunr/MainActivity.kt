@@ -50,12 +50,28 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         }
         RadioController.connect(applicationContext)
         AppState.onReachedMain = { askNotificationPermission() }
+        playFromWidget(intent)
 
         setContent {
             TunrTheme {
                 TunrRoot()
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        playFromWidget(intent)
+    }
+
+    /** Favoriet uit de widget die niet op de achtergrond kon starten: hier afspelen (één keer) */
+    private fun playFromWidget(intent: android.content.Intent?) {
+        val uuid = intent?.getStringExtra(nl.lrvdlinden.tunr.widget.WidgetControl.EXTRA_PLAY_UUID) ?: return
+        intent.removeExtra(nl.lrvdlinden.tunr.widget.WidgetControl.EXTRA_PLAY_UUID)
+        val favorites = nl.lrvdlinden.tunr.data.Library.favorites.value
+        val s = favorites.firstOrNull { it.uuid == uuid } ?: return
+        RadioController.play(s, favorites)
     }
 
     /** Bij starten en terugkomen naar de voorgrond: anonieme ping (max. 1× per 12 uur, zie Stats). */
