@@ -20,8 +20,8 @@
             "ipados",
             "android"
           ],
-          "nl": "Chromecast: stream de radio en podcasts naar je Google Cast-speakers en -tv's met de Cast-knop in de speler.",
-          "en": "Chromecast: stream radio and podcasts to your Google Cast speakers and TVs with the Cast button in the player."
+          "nl": "Chromecast: stream de radio naar je Google Cast-speakers en -tv's met de Cast-knop in de speler (op Android ook podcasts).",
+          "en": "Chromecast: stream radio to your Google Cast speakers and TVs with the Cast button in the player (podcasts too on Android)."
         },
         {
           "type": "new",

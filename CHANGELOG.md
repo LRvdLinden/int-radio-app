@@ -11,8 +11,8 @@ _2026-12-10_
 
 - Tunr voor Wear OS: bedien de radio op je telefoon vanaf je horloge, of luister op het horloge zelf met een Bluetooth-koptelefoon. Met je favorieten en recente zenders, populaire zenders in je land en zoeken. _(Wear OS)_  
   <sub>Tunr for Wear OS: control the radio on your phone from your watch, or listen on the watch itself with Bluetooth headphones. With your favorites and recent stations, popular stations in your country, and search.</sub>
-- Chromecast: stream de radio en podcasts naar je Google Cast-speakers en -tv's met de Cast-knop in de speler. _(iPhone, iPad, Android)_  
-  <sub>Chromecast: stream radio and podcasts to your Google Cast speakers and TVs with the Cast button in the player.</sub>
+- Chromecast: stream de radio naar je Google Cast-speakers en -tv's met de Cast-knop in de speler (op Android ook podcasts). _(iPhone, iPad, Android)_  
+  <sub>Chromecast: stream radio to your Google Cast speakers and TVs with the Cast button in the player (podcasts too on Android).</sub>
 - Widgets op het startscherm: "Nu speelt" met bediening en "Favorieten" om met één tik een zender te starten. _(Android)_  
   <sub>Home screen widgets: "Now Playing" with controls and "Favorites" to start a station with one tap.</sub>
 - Vergelijkbare zenders: onder de speler en bij zenderinfo zie je zenders met hetzelfde genre uit hetzelfde land. _(iPhone, iPad, Mac, Apple TV, Android, Android TV, Windows)_  
