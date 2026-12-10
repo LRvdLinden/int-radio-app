@@ -9,7 +9,8 @@ name: Icons
 #   Play-icoon) en, met invoer play = true, de Google Play-zoekfunctie voor populaire zenders zonder store-icoon
 #   (cache play-cache.json).
 # De caches staan op de branch icons-data. De job publish voegt de tabellen samen (tools/merge_icon_tables.py:
-# App Store > Google Play > website, er verdwijnt nooit iets), zet website/assets/data/icons/<CC>.json op main en
+# App Store > Google Play > website, er verdwijnt nooit iets uit "u"; "n" = genormaliseerde zendernaam → logo,
+# opnieuw opgebouwd uit "u" + zendernamen van Radio Browser, tools/station_names.py), zet website/assets/data/icons/<CC>.json op main en
 # start de workflow Website, zodat tunr.online de nieuwe tabellen serveert.
 on:
   workflow_dispatch:
@@ -59,11 +60,12 @@ jobs:
         run: |
           python3 -m py_compile tools/make_station_icons.py tools/make_site_icons.py tools/merge_icon_tables.py \
             tools/store_icons.py tools/test_station_icons.py tools/test_site_icons.py tools/test_store_icons.py \
-            tools/make_wall.py
+            tools/station_names.py tools/test_station_names.py tools/make_wall.py
           bash -n tools/icons_data_save.sh
           python3 tools/test_station_icons.py
           python3 tools/test_site_icons.py
           python3 tools/test_store_icons.py
+          python3 tools/test_station_names.py
 
   appstore:
     needs: tests
@@ -197,6 +199,25 @@ jobs:
             site-cache.json="$RUNNER_TEMP/icons/in/icons-site/site-cache.json" \
             play-cache.json="$RUNNER_TEMP/icons/in/icons-site/play-cache.json"
 
+      # zendernaam per stationuuid voor de sleutel "n" (tools/station_names.py): cache names-cache.json op
+      # icons-data, aangevuld via Radio Browser (POST byuuid, blokken van 500, eigen User-Agent); nooit fataal
+      - name: Zendernamen ophalen (Radio Browser)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N="$RUNNER_TEMP/icons/names-cache.json"
+          if git fetch -q --depth 1 origin icons-data 2>/dev/null && git show FETCH_HEAD:names-cache.json > "$N" 2>/dev/null; then
+            echo "names-cache: $(wc -c < "$N") bytes"
+          else
+            echo '{"v":1,"items":{}}' > "$N"
+          fi
+          # alle uuids van deze run (bestaande tabellen + nieuwe uitvoer) in een tijdelijke map
+          python3 tools/merge_icon_tables.py tables --existing website/assets/data/icons \
+            --appstore "$RUNNER_TEMP/icons/in/icons-appstore/icons" --site "$RUNNER_TEMP/icons/in/icons-site/icons" \
+            --out "$RUNNER_TEMP/icons/all"
+          python3 tools/station_names.py fetch --tables "$RUNNER_TEMP/icons/all" --cache "$N" ${{ inputs.offline && '--offline' || '' }}
+          tools/icons_data_save.sh "icons names $GITHUB_RUN_ID" names-cache.json="$N" || true
+
       # altijd vanaf de nieuwste main samenvoegen (ook een andere run kan net tabellen gecommit hebben);
       # merge_icon_tables.py verwijdert nooit iets uit de bestaande tabellen
       - name: Tabellen samenvoegen en in de repo zetten
@@ -208,7 +229,8 @@ jobs:
             git fetch -q origin "$BR" && git reset -q --hard "origin/$BR"
             python3 tools/merge_icon_tables.py tables --existing website/assets/data/icons \
               --appstore "$RUNNER_TEMP/icons/in/icons-appstore/icons" --site "$RUNNER_TEMP/icons/in/icons-site/icons" \
-              --out website/assets/data/icons --sources "$RUNNER_TEMP/icons/sources.json"
+              --out website/assets/data/icons --sources "$RUNNER_TEMP/icons/sources.json" \
+              --names "$RUNNER_TEMP/icons/names-cache.json"
             git add -A website/assets/data/icons
             if git diff --cached --quiet; then echo "iconen ongewijzigd"; exit 0; fi
             echo "files: $(ls website/assets/data/icons | wc -l), $(du -sh website/assets/data/icons | cut -f1)"

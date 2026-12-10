@@ -15,8 +15,12 @@ Store-zoekjob van deze run, dan de site-job van deze run, dan wat er al stond. E
 slechtere voor dezelfde zender, nooit andersom. Er verdwijnt nooit iets uit een bestaande tabel, en er worden geen
 bestanden verwijderd.
 
+Met `--names` (names-cache.json, tools/station_names.py) wordt "n" daarna opnieuw opgebouwd: genormaliseerde
+zendernaam → logo, alleen namen die binnen de tabel naar precies één logo wijzen (build 52 §1). Uit "u" verdwijnt
+nooit iets.
+
 Gebruik (workflow Icons, job publish):
-    python3 tools/merge_icon_tables.py tables --existing DIR [--appstore DIR] [--site DIR] --out DIR [--sources FILE]
+    python3 tools/merge_icon_tables.py tables --existing DIR [--appstore DIR] [--site DIR] --out DIR [--sources FILE] [--names FILE]
     python3 tools/merge_icon_tables.py cache A.json B.json --out C.json   (cache-items: nieuwste datum wint)
 """
 import argparse, json, os, sys, urllib.parse
@@ -168,6 +172,7 @@ def main(argv=None):
     t.add_argument('--site')
     t.add_argument('--out', required=True)
     t.add_argument('--sources')
+    t.add_argument('--names', help='names-cache.json (tools/station_names.py): "n" opnieuw opbouwen uit "u" + namen')
     c = sub.add_parser('cache')
     c.add_argument('files', nargs='+')
     c.add_argument('--out', required=True)
@@ -191,14 +196,23 @@ def main(argv=None):
 
     before = load_dir(a.existing)
     tables, sources = merge(before, load_dir(a.appstore), load_dir(a.site))
+    if a.names is not None:
+        # "n" = genormaliseerde zendernaam → logo, alleen eenduidige namen; opnieuw uit "u" + namen (build 52 §1).
+        # Zonder bruikbare namen blijft de "n" van vóór deze run staan. "u" verandert hier niet.
+        import station_names
+        names = station_names.names_from_cache(load_items(a.names))
+        station_names.rebuild_tables(tables, names, before)
+        for f, t in tables.items():
+            sources.setdefault(f, {'u': {}, 'n': {}})['n'] = {k: 'name' for k in t['n']}
+        print(f'namen: {len(names)} zenders; n: {sum(len(t["n"]) for t in tables.values())} sleutels')
     write_dir(tables, a.out)
-    count = lambda ts: sum(len(x['n']) + len(x['u']) for x in ts.values())
+    count = lambda ts: sum(len(x['u']) for x in ts.values())  # "n" wordt opnieuw opgebouwd, "u" groeit alleen
     by = {}
     for f in sources.values():
         for sec in f.values():
             for v in sec.values():
                 by[v] = by.get(v, 0) + 1
-    print(f'tabellen: {len(tables)} bestanden, {count(before)} -> {count(tables)} sleutels; bronnen: {by}')
+    print(f'tabellen: {len(tables)} bestanden, {count(before)} -> {count(tables)} uuids; bronnen: {by}')
     if count(tables) < count(before):  # kan niet (merge verwijdert niets), maar nooit stilletjes minder publiceren
         sys.exit('minder sleutels dan ervoor: gestopt')
     if a.sources:
