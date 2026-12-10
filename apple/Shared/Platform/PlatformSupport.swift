@@ -260,12 +260,14 @@ extension PlatformImage {
 // MARK: - Zenderlogo's met terugval
 
 /// Waar een zenderlogo vandaan kan komen, in volgorde (SPEC §1, zelfde als Android en de webspeler):
-/// 1. het app-icoon uit de App Store, uit de vaste tabel van tunr.online (`IconMap`);
+/// 1. het icoon uit de vaste tabellen van tunr.online (`IconMap`): land `u[uuid]` → land `n[naam]` →
+///    `_world` `u[uuid]` → `_world` `n[naam]`;
 /// 2. Google-favicondienst op het domein van de homepage (`sz=256`), alleen vanaf `minServicePixels` (96 px:
 ///    dan is het meestal het apple-touch-icon van de site);
 /// 3. `favicon` uit Radio Browser (http → eerst https, daarna het origineel);
-/// 4. DuckDuckGo-favicondienst (`ip3/<host>.ico`), vanaf `minPixels`;
-/// 5. (geen URL) het monogram/verloop van StationArt.
+/// 4. `https://<host>/apple-touch-icon.png` van de homepage;
+/// 5. DuckDuckGo-favicondienst (`ip3/<host>.ico`), vanaf `minPixels`;
+/// 6. (geen URL) het monogram/verloop van StationArt.
 /// De eerste bron van minstens `goodPixels` (96 px) wint. Kleinere logo's worden onthouden en alleen gebruikt als
 /// niets beters werkt (het grootste); Google onder 96 px en DuckDuckGo onder 48 px nooit (`acceptableSmall`).
 enum LogoSources {
@@ -304,6 +306,7 @@ enum LogoSources {
         } else if fav.lowercased().hasPrefix("https://"), let u = URL(string: fav) {
             out.append(u)
         }
+        if let host, let t = URL(string: "https://\(host)/apple-touch-icon.png") { out.append(t) }
         if let host, let d = URL(string: "https://icons.duckduckgo.com/ip3/\(host).ico") { out.append(d) }
         var seen = Set<URL>()
         return out.filter { seen.insert($0).inserted }
@@ -371,22 +374,15 @@ final class IconMap: @unchecked Sendable {
     private var retryAfter: [String: Date] = [:]
     private var loading: [String: Task<Void, Never>] = [:]
 
-    /// Naamsleutel, gelijk aan `norm_key` in tools/make_station_icons.py (en Android/web): NFKD, accenten weg,
-    /// kleine letters, alleen letters en decimale cijfers
-    static func key(_ name: String) -> String {
-        let folded = String(String.UnicodeScalarView(
-            name.decomposedStringWithCompatibilityMapping.unicodeScalars.filter { $0.properties.generalCategory != .nonspacingMark }
-        )).lowercased()
-        let kept = folded.unicodeScalars.filter { sc in
-            switch sc.properties.generalCategory {
-            case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter, .decimalNumber:
-                return true
-            default:
-                return false
-            }
-        }
-        return String(String.UnicodeScalarView(kept))
-    }
+    /// Naamsleutel van de `n`-index (SPEC §1, overal identiek): NFKD + accenten weg + kleine letters; alles wat
+    /// geen letter of cijfer is wordt een spatie; losse woorden "radio", "fm", "online", "live", "the", "de", "het"
+    /// weg (als er daarna nog iets overblijft); zonder spaties aan elkaar.
+    /// "Qmusic Non-Stop" → "qmusicnonstop", "Radio 538" → "538", "NPO Radio 2" → "npo2".
+    static func key(_ name: String) -> String { StationNameKey.make(name) }
+
+    /// Oude naamsleutel (tabellen van vóór build 52: alleen letters en cijfers, zonder woorden weg te laten);
+    /// alleen nog als extra poging in een `n`-index
+    static func legacyKey(_ name: String) -> String { StationNameKey.legacy(name) }
 
     /// Bestandsnaam van de tabel voor deze zender ("NL" of "_world")
     static func file(for s: Station) -> String {
@@ -395,28 +391,55 @@ final class IconMap: @unchecked Sendable {
         return ok ? cc : "_world"
     }
 
-    /// Icoon-URL als de tabel van het land al geladen is (zonder netwerk)
-    func cachedURL(for s: Station) -> URL? {
-        let file = Self.file(for: s)
-        guard let t = lock.withLock({ tables[file] }) else { return nil }
-        let raw = t["u"]?[s.id] ?? t["n"]?[Self.key(s.name)]
-        guard let raw, raw.hasPrefix("https://") else { return nil }
-        return URL(string: raw)
+    /// Tabellen in volgorde van zoeken: eerst het land, daarna `_world` (zenders zonder land: alleen `_world`)
+    static func files(for s: Station) -> [String] {
+        let f = file(for: s)
+        return f == "_world" ? ["_world"] : [f, "_world"]
     }
 
-    /// Weten we zeker dat er geen App Store-icoon is? (tabel geladen zonder deze zender, of laden net mislukt)
-    func knownAbsent(_ s: Station) -> Bool {
-        let file = Self.file(for: s)
-        let state: (loaded: Bool, waiting: Bool) = lock.withLock {
-            (tables[file] != nil, (retryAfter[file] ?? .distantPast) > Date())
+    /// Zoekt in één tabel: `u[uuid]`, daarna `n[naam]` (ontbreekt `n`, dan overslaan)
+    private static func lookup(_ t: Table, _ s: Station) -> URL? {
+        var raws: [String?] = [t["u"]?[s.id]]
+        if let n = t["n"], !n.isEmpty {
+            let k = key(s.name)
+            if !k.isEmpty { raws.append(n[k]) }
+            let old = legacyKey(s.name)
+            if !old.isEmpty, old != k { raws.append(n[old]) }
         }
-        if state.loaded { return cachedURL(for: s) == nil }
-        return state.waiting
+        for case let raw? in raws where raw.hasPrefix("https://") {
+            if let u = URL(string: raw) { return u }
+        }
+        return nil
     }
 
-    /// Icoon-URL voor de zender (haalt de tabel van het land zo nodig eerst op)
+    /// Icoon-URL uit de tabellen die al geladen zijn (zonder netwerk): land `u` → land `n` → `_world` `u` → `_world` `n`.
+    /// Is de landtabel nog niet geladen, dan niets (anders zou `_world` het landicoon voor kunnen zijn).
+    func cachedURL(for s: Station) -> URL? {
+        let files = Self.files(for: s)
+        let loaded: [Table?] = lock.withLock { files.map { tables[$0] } }
+        guard loaded.first.flatMap({ $0 }) != nil else { return nil }
+        for case let t? in loaded {
+            if let u = Self.lookup(t, s) { return u }
+        }
+        return nil
+    }
+
+    /// Weten we zeker dat er geen icoon in de tabellen is? (alle tabellen geladen zonder deze zender, of laden net mislukt)
+    func knownAbsent(_ s: Station) -> Bool {
+        let files = Self.files(for: s)
+        let state: [(loaded: Bool, waiting: Bool)] = lock.withLock {
+            files.map { (tables[$0] != nil, (retryAfter[$0] ?? .distantPast) > Date()) }
+        }
+        if cachedURL(for: s) != nil { return false }
+        return state.allSatisfy { $0.loaded || $0.waiting }
+    }
+
+    /// Icoon-URL voor de zender (haalt de tabel van het land en `_world` zo nodig eerst op)
     func url(for s: Station) async -> URL? {
-        await ensureLoaded(Self.file(for: s))
+        for f in Self.files(for: s) {
+            await ensureLoaded(f)
+            if let u = cachedURL(for: s) { return u }
+        }
         return cachedURL(for: s)
     }
 
