@@ -45,7 +45,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Klein houden voor het horloge (o.a. material-icons-extended): R8 + ongebruikte resources weg
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (hasKeystore) signingConfigs.getByName("tunr") else signingConfigs.getByName("debug")
         }
     }
