@@ -280,7 +280,7 @@ class PlaybackService : MediaLibraryService() {
         val np = NowPlaying.parse(raw)?.takeIf { !it.line.equals(name, ignoreCase = true) }
         updateNowPlaying(item.mediaId, station, np, null)
         if (np != null) scope.launch {
-            val art = Artwork.lookup(np)
+            val art = Artwork.lookup(np, name)
             if (art != null && lastIcy == raw) updateNowPlaying(item.mediaId, station, np, art)
         }
     }
