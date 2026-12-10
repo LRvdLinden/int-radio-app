@@ -380,8 +380,9 @@ final class RadioPlayer: ObservableObject {
             loadStationImage()
             return
         }
+        let stationName = station?.name
         artworkTask = Task { [weak self] in
-            let url = await ArtworkLookup.shared.artwork(for: cleaned)
+            let url = await ArtworkLookup.shared.artwork(for: cleaned, stationName: stationName)
             guard !Task.isCancelled else { return }
             var loaded: PlatformImage?
             if let url {
