@@ -141,27 +141,61 @@ final class PodcastAPI: @unchecked Sendable {
         return r.results.items.compactMap(\.podcast).filter { seen.insert($0.id).inserted }
     }
 
-    /// Podcast + (max. 100) afleveringen, nieuwste eerst
-    func lookup(_ podcastId: String, country: String) async throws -> (podcast: Podcast?, episodes: [Episode]) {
+    /// Podcast + (max. 100) afleveringen, nieuwste eerst. Covers (SPEC §3): eigen cover van de aflevering uit de RSS
+    /// (`<item><itunes:image href>`), anders de podcastcover (iTunes), anders de cover van de feed
+    /// (`<channel><itunes:image>` of `<image><url>`). `feedArt == false`: de RSS niet ophalen (snelle lijsten).
+    func lookup(_ podcastId: String, country: String, feedArt: Bool = true) async throws -> (podcast: Podcast?, episodes: [Episode]) {
         guard let url = itunesURL("/lookup", ["id": podcastId, "entity": "podcastEpisode", "limit": "100",
                                               "country": country.lowercased()]) else {
             throw PodcastAPIError.badURL
         }
         let data = try await get(url, ttl: Self.episodesTTL)
         let r = try JSONDecoder().decode(LookupResponse.self, from: data)
-        let podcast = r.results.items.first(where: { $0.isPodcast })?.podcast
+        var podcast = r.results.items.first(where: { $0.isPodcast })?.podcast
         let name = podcast?.name ?? ""
+
+        var art: FeedArt?
+        if feedArt, let feed = podcast?.feedURL, !feed.isEmpty {
+            art = await feedArtwork(feed)
+        }
+        let channelArt = art?.channel.flatMap { URL(string: $0) }
+        if podcast != nil, podcast?.artworkURL == nil { podcast?.artworkURL = channelArt }
+
         var seen = Set<String>()
         let episodes = r.results.items
-            .compactMap { $0.episode(podcastId: podcastId, podcastName: name, fallbackArt: podcast?.artworkURL) }
+            .compactMap { item -> Episode? in
+                guard var e = item.episode(podcastId: podcastId, podcastName: name,
+                                           fallbackArt: podcast?.artworkURL ?? channelArt) else { return nil }
+                if let art, let own = art.cover(guid: item.episodeGuid, enclosure: item.episodeUrl, title: item.trackName) {
+                    e.artworkURL = own
+                }
+                return e
+            }
             .filter { seen.insert($0.id).inserted }
             .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
         return (podcast, episodes)
     }
 
-    /// Alleen de nieuwste aflevering (voor "Nieuwe afleveringen")
+    /// Alleen de nieuwste aflevering (voor "Nieuwe afleveringen"; zonder de RSS op te halen)
     func latestEpisode(_ podcastId: String, country: String) async -> Episode? {
-        (try? await lookup(podcastId, country: country))?.episodes.first
+        (try? await lookup(podcastId, country: country, feedArt: false))?.episodes.first
+    }
+
+    /// Covers uit de RSS-feed (kanaal + per aflevering). Gecachet als kleine JSON (6 uur); nil als het niet lukt.
+    func feedArtwork(_ feedURL: String) async -> FeedArt? {
+        guard let url = URL(string: feedURL.trimmingCharacters(in: .whitespaces)), feedURL.hasPrefix("http") else { return nil }
+        let key = "feed-art|" + url.absoluteString
+        if let hit = cached(key, ttl: Self.chartsTTL), let a = try? JSONDecoder().decode(FeedArt.self, from: hit) { return a }
+        var req = URLRequest(url: url, timeoutInterval: 15)
+        req.setValue(Brand.userAgent, forHTTPHeaderField: "User-Agent")
+        guard let (data, response) = try? await session.data(for: req),
+              ((response as? HTTPURLResponse)?.statusCode ?? 200) < 300 else {
+            if let stale = cached(key, ttl: .infinity), let a = try? JSONDecoder().decode(FeedArt.self, from: stale) { return a }
+            return nil
+        }
+        let art = FeedArtParser.parse(data)
+        if let encoded = try? JSONEncoder().encode(art) { store(key, encoded) }
+        return art
     }
 
     /// Beschrijving van de podcast uit de RSS-feed (iTunes lookup levert die niet). Leest alleen het kanaal,
@@ -182,11 +216,11 @@ final class PodcastAPI: @unchecked Sendable {
 
     // MARK: - Hulpjes
 
-    /// `100x100bb` / `600x600bb` e.d. → `600x600bb`
+    /// iTunes-artwork in de grootste maat (SPEC §3): `100x100bb` / `600x600bb` e.d. → `1400x1400bb`
     static func artwork(_ raw: String?) -> URL? {
         guard var s = raw?.trimmingCharacters(in: .whitespacesAndNewlines), s.hasPrefix("http") else { return nil }
         s = s.replacingOccurrences(of: "[0-9]{2,4}x[0-9]{2,4}(bb|cc|-[0-9]+)?(\\.[a-z]+)$",
-                                   with: "600x600bb$2", options: .regularExpression)
+                                   with: "1400x1400bb$2", options: .regularExpression)
         return URL(string: s)
     }
 
@@ -329,11 +363,12 @@ private struct LookupResponse: Decodable {
         var shortDescription: String
         var collectionViewUrl: String
         var trackViewUrl: String
+        var episodeGuid: String
 
         enum CodingKeys: String, CodingKey {
             case wrapperType, kind, collectionId, collectionName, trackId, trackName, artistName
             case artworkUrl600, artworkUrl100, artworkUrl160, primaryGenreName, trackCount, feedUrl, releaseDate
-            case trackTimeMillis, episodeUrl, description, shortDescription, collectionViewUrl, trackViewUrl
+            case trackTimeMillis, episodeUrl, description, shortDescription, collectionViewUrl, trackViewUrl, episodeGuid
         }
 
         init(from decoder: Decoder) throws {
@@ -358,6 +393,7 @@ private struct LookupResponse: Decodable {
             shortDescription = c.flexString(.shortDescription)
             collectionViewUrl = c.flexString(.collectionViewUrl)
             trackViewUrl = c.flexString(.trackViewUrl)
+            episodeGuid = c.flexString(.episodeGuid)
         }
 
         var isPodcast: Bool { wrapperType != "podcastEpisode" && (kind == "podcast" || wrapperType == "track" || wrapperType == "collection") }
@@ -447,5 +483,113 @@ private final class ChannelDescriptionParser: NSObject, XMLParserDelegate {
         if elementName == "itunes:summary", summary.isEmpty { summary = current }
         element = ""
         current = ""
+    }
+}
+
+// MARK: - RSS-covers
+
+/// Covers uit een RSS-feed: van het kanaal en per aflevering (op guid, enclosure-URL en titel)
+struct FeedArt: Codable, Sendable {
+    var channel: String?
+    var byGuid: [String: String] = [:]
+    var byEnclosure: [String: String] = [:]
+    var byTitle: [String: String] = [:]
+
+    /// Eigen cover van een aflevering (nil = geen eigen cover in de RSS)
+    func cover(guid: String, enclosure: String, title: String) -> URL? {
+        let g = guid.trimmingCharacters(in: .whitespacesAndNewlines)
+        let e = Self.enclosureKey(enclosure)
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let raw = (g.isEmpty ? nil : byGuid[g]) ?? (e.isEmpty ? nil : byEnclosure[e]) ?? (t.isEmpty ? nil : byTitle[t])
+        return raw.flatMap { URL(string: $0) }
+    }
+
+    /// Enclosure-URL zonder schema en zoekdeel (iTunes en de feed verschillen daar soms in)
+    static func enclosureKey(_ s: String) -> String {
+        var t = s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let q = t.firstIndex(of: "?") { t = String(t[..<q]) }
+        if let r = t.range(of: "://") { t = String(t[r.upperBound...]) }
+        return t
+    }
+}
+
+/// Leest `<channel><itunes:image href>` / `<channel><image><url>` en per `<item>` de `<itunes:image href>`
+/// met `<guid>`, `<enclosure url>` en `<title>`.
+private final class FeedArtParser: NSObject, XMLParserDelegate {
+    private var art = FeedArt()
+    private var channelImageURL: String?
+    private var inItem = false
+    private var inChannelImage = false
+    private var text = ""
+    private var itemGuid = ""
+    private var itemTitle = ""
+    private var itemEnclosure = ""
+    private var itemImage: String?
+
+    static func parse(_ data: Data) -> FeedArt {
+        let p = FeedArtParser()
+        let parser = XMLParser(data: data)
+        parser.delegate = p
+        parser.shouldProcessNamespaces = false
+        _ = parser.parse()
+        if p.art.channel == nil { p.art.channel = p.channelImageURL }
+        return p.art
+    }
+
+    private static func clean(_ s: String?) -> String? {
+        guard let t = s?.trimmingCharacters(in: .whitespacesAndNewlines), t.lowercased().hasPrefix("http") else { return nil }
+        // spaties e.d. in de URL coderen
+        return t.addingPercentEncoding(withAllowedCharacters: .urlFragmentAllowed.union(CharacterSet(charactersIn: "%#"))) ?? t
+    }
+
+    func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?,
+                qualifiedName qName: String?, attributes attributeDict: [String: String] = [:]) {
+        text = ""
+        switch elementName {
+        case "item", "entry":
+            inItem = true
+            itemGuid = ""; itemTitle = ""; itemEnclosure = ""; itemImage = nil
+        case "itunes:image":
+            let href = Self.clean(attributeDict["href"] ?? attributeDict["url"])
+            if inItem {
+                if itemImage == nil { itemImage = href }
+            } else if art.channel == nil {
+                art.channel = href
+            }
+        case "image":
+            if !inItem { inChannelImage = true }
+        case "enclosure":
+            if inItem, itemEnclosure.isEmpty { itemEnclosure = attributeDict["url"] ?? "" }
+        default:
+            break
+        }
+    }
+
+    func parser(_ parser: XMLParser, foundCharacters string: String) { text += string }
+
+    func parser(_ parser: XMLParser, foundCDATA CDATABlock: Data) { text += String(decoding: CDATABlock, as: UTF8.self) }
+
+    func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
+        switch elementName {
+        case "url":
+            if inChannelImage, channelImageURL == nil { channelImageURL = Self.clean(text) }
+        case "image":
+            inChannelImage = false
+        case "guid":
+            if inItem { itemGuid = text.trimmingCharacters(in: .whitespacesAndNewlines) }
+        case "title":
+            if inItem, itemTitle.isEmpty { itemTitle = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        case "item", "entry":
+            if let img = itemImage {
+                if !itemGuid.isEmpty { art.byGuid[itemGuid] = img }
+                let e = FeedArt.enclosureKey(itemEnclosure)
+                if !e.isEmpty { art.byEnclosure[e] = img }
+                if !itemTitle.isEmpty { art.byTitle[itemTitle] = img }
+            }
+            inItem = false
+        default:
+            break
+        }
+        text = ""
     }
 }
