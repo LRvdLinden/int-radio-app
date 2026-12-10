@@ -7,12 +7,13 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Waar een zenderlogo vandaan kan komen, in volgorde (SPEC §1, zelfde als Apple en de webspeler):
- * 1. het app-icoon uit de App Store, uit de vaste tabel van tunr.online ([IconMap]);
+ * 1. het app-icoon uit de vaste tabellen van tunr.online ([IconMap]: land `u` → land `n` → `_world` `u` → `_world` `n`);
  * 2. Google-favicondienst op het domein van de homepage (`sz=256`), alleen vanaf [MIN_SERVICE_PX] (96 px: dan is
  *    het meestal het apple-touch-icon van de site);
  * 3. `favicon` uit Radio Browser (http → eerst https, daarna het origineel);
- * 4. DuckDuckGo-favicondienst (`ip3/<host>.ico`), vanaf [MIN_PX];
- * 5. (geen URL) het monogram/verloop van StationArt.
+ * 4. `https://<host>/apple-touch-icon.png` van de homepage (build 52);
+ * 5. DuckDuckGo-favicondienst (`ip3/<host>.ico`), vanaf [MIN_PX];
+ * 6. (geen URL) het monogram/verloop van StationArt.
  * De eerste bron van minstens [GOOD_PX] (96 px) wint; kleinere logo's ([markTiny]) alleen als laatste redmiddel (het
  * grootste), Google onder 96 px en DuckDuckGo onder 48 px nooit ([acceptableSmall]). Mislukte URL's en het
  * gevonden logo per zender onthouden we in het geheugen (de afbeeldingen zelf staan in de schijfcache van Coil),
@@ -47,7 +48,10 @@ object LogoSources {
             }
             fav.startsWith("https://", ignoreCase = true) -> out += fav
         }
-        if (h != null) out += "https://icons.duckduckgo.com/ip3/$h.ico"
+        if (h != null) {
+            out += "https://$h/apple-touch-icon.png"
+            out += "https://icons.duckduckgo.com/ip3/$h.ico"
+        }
         return out.distinct()
     }
 
