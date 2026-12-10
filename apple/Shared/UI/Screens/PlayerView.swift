@@ -334,9 +334,22 @@ struct PlayerTopBar: View {
             }
             .buttonStyle(PressableStyle())
             .accessibilityLabel(L("action.close"))
+            #if canImport(GoogleCast) && os(iOS)
+            // even breed als de Cast-knop rechts, zodat het woordmerk in het midden blijft
+            if !ScreenshotMode.isActive { Color.clear.frame(width: 40, height: 40) }
+            #endif
             Spacer()
             TunrLogo(size: 15)
             Spacer()
+            #if canImport(GoogleCast) && os(iOS)
+            if !ScreenshotMode.isActive {
+                CastButton()
+                    .frame(width: 24, height: 24)
+                    .frame(width: 40, height: 40)
+                    .background(Color.white.opacity(0.12), in: Circle())
+                    .accessibilityLabel(L("player.cast"))
+            }
+            #endif
             RoutePicker()
                 .frame(width: 40, height: 40)
                 .background(Color.white.opacity(0.12), in: Circle())

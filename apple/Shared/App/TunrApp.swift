@@ -29,6 +29,10 @@ struct TunrApp: App {
         // Live Activity "Nu speelt" (Dynamic Island, vergrendelscherm)
         if !screenshot { LiveActivityController.shared.start() }
         #endif
+        #if canImport(GoogleCast) && os(iOS)
+        // Chromecast (Default Media Receiver; zie CastController.swift)
+        if !screenshot { CastController.setup() }
+        #endif
         #if os(iOS) && canImport(WatchConnectivity)
         // Apple Watch-app: afstandsbediening + favorieten/recent (zie WatchLink.swift)
         if !screenshot { WatchLink.shared.start() }

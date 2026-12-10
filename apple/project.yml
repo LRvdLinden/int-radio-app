@@ -21,6 +21,13 @@ settings:
     DEVELOPMENT_TEAM: EU3UY476T6
     CODE_SIGN_STYLE: Automatic
 
+# Google Cast iOS SDK (officieel Swift Package van Google, https://github.com/googlecast/google-cast-ios-sdk);
+# alleen gekoppeld voor iPhone/iPad (destinationFilters [iOS]), code achter `#if canImport(GoogleCast) && os(iOS)`.
+packages:
+  GoogleCast:
+    url: https://github.com/googlecast/google-cast-ios-sdk
+    exactVersion: 4.8.6
+
 targets:
   Tunr:
     type: application
@@ -38,6 +45,10 @@ targets:
       # Apple Watch-app: zit in de iPhone-app (Embed Watch Content), wordt mee geïnstalleerd op de gekoppelde Watch
       - target: TunrWatch
         embed: true
+        destinationFilters: [iOS]
+      # Chromecast (Default Media Receiver), alleen iPhone/iPad
+      - package: GoogleCast
+        product: GoogleCastDynamic
         destinationFilters: [iOS]
     settings:
       base:

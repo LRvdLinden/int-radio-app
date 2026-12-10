@@ -127,6 +127,7 @@
 "pgenre.technology" = "Technology";
 "pgenre.trueCrime" = "True Crime";
 "player.airplay" = "AirPlay";
+"player.cast" = "Cast";
 "player.back15" = "Back 15 seconds";
 "player.connecting" = "Connecting…";
 "player.episodeFailed" = "This episode can't be played right now";

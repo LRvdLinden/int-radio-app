@@ -155,6 +155,16 @@ final class RadioPlayer: ObservableObject {
             state = .failed
             return
         }
+        #if canImport(GoogleCast) && os(iOS)
+        // Chromecast verbonden: de zender speelt op de receiver, niet lokaal
+        if episode == nil, let s = station, CastController.shared.isConnected {
+            stopLocalForCast()
+            state = .loading
+            CastController.shared.load(s, url: url, nowPlaying: nowPlaying, artwork: artworkURL, autoplay: true)
+            updateNowPlaying()
+            return
+        }
+        #endif
         activateSession()
         itemBag.removeAll()
         let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": ["User-Agent": Brand.userAgent]])
@@ -196,6 +206,14 @@ final class RadioPlayer: ObservableObject {
 
     func pause() {
         guard hasMedia else { return }
+        #if canImport(GoogleCast) && os(iOS)
+        if episode == nil, CastController.shared.isConnected {
+            CastController.shared.pause()
+            state = .paused
+            updateNowPlaying()
+            return
+        }
+        #endif
         player.pause()
         state = .paused
         watchdog?.cancel()
@@ -222,6 +240,9 @@ final class RadioPlayer: ObservableObject {
     }
 
     func stop() {
+        #if canImport(GoogleCast) && os(iOS)
+        if episode == nil, CastController.shared.isConnected { CastController.shared.stop() }
+        #endif
         if episode != nil { saveEpisodePosition() }
         player.pause()
         player.replaceCurrentItem(with: nil)
@@ -291,6 +312,47 @@ final class RadioPlayer: ObservableObject {
         play(s, queue: Library.shared.favorites.contains(s) ? Library.shared.favorites : [s])
         return true
     }
+
+    // MARK: - Chromecast
+
+    #if canImport(GoogleCast) && os(iOS)
+    /// Lokale stream stoppen (de receiver speelt)
+    private func stopLocalForCast() {
+        watchdog?.cancel()
+        itemBag.removeAll()
+        player.pause()
+        player.replaceCurrentItem(with: nil)
+    }
+
+    /// Cast-sessie verbonden: speelt er een zender, dan gaat die naar de receiver (aflevering: blijft lokaal)
+    func castDidConnect() {
+        guard episode == nil, let s = station, let url = s.streamURL else { return }
+        let wasPlaying = isPlaying
+        stopLocalForCast()
+        state = wasPlaying ? .loading : .paused
+        CastController.shared.load(s, url: url, nowPlaying: nowPlaying, artwork: artworkURL, autoplay: wasPlaying)
+        updateNowPlaying()
+    }
+
+    /// Cast-sessie verbroken: lokaal verder als hij speelde
+    func castDidDisconnect() {
+        guard episode == nil, let s = station else { return }
+        if state == .playing || state == .loading {
+            usedFallback = false
+            start(url: s.streamURL)
+        } else {
+            state = .paused
+            updateNowPlaying()
+        }
+    }
+
+    /// Status van de receiver (spelen, pauze, laden, fout)
+    func castStateChanged(_ newState: PlaybackState) {
+        guard episode == nil, station != nil, CastController.shared.isConnected, newState != state else { return }
+        state = newState
+        updateNowPlaying()
+    }
+    #endif
 
     // MARK: - Status
 
