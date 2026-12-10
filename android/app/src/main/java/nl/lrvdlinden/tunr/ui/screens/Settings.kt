@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -125,7 +126,9 @@ fun SettingsScreen(onClose: (() -> Unit)?) {
                 }
             }
             item {
-                Group(stringResource(R.string.discover_more)) {
+                Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(top = 20.dp)) {
+                    Text(stringResource(R.string.discover_more).uppercase(), color = T.secondary, fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
                     MoreAppsCard { if (!Device.isTV) openUrl(context, Brand.DEVELOPER_APPS) }
                 }
             }
@@ -188,37 +191,76 @@ private fun Group(title: String, content: @Composable () -> Unit) {
     }
 }
 
-/** Kaart naar lrvdlinden.app in de Tunr-kleuren (tv: alleen het adres, want geen browser) */
+/** Huisstijl van de ontwikkelaar (lrvdlinden.app), gelijk aan DeveloperBrand in apple/Shared/UI/Components/MoreAppsCard.swift */
+private object DeveloperBrand {
+    val accent = Color(0xFF8A9DFF)
+    val onAccent = Color(0xFF0D1018)
+    val muted = Color(0xFF98A0B3)
+    val surface = Color(0xFF161B27)
+    val line = Color(0xFF262D3D)
+    val logoTile = Color(0xFF121726)
+    val logoDot = Color(0xFF4C6BFF)
+}
+
+/** Het "LR"-merk van lrvdlinden.app, getekend op een ontwerpraster van 512 × 512 (paden uit LRLogo in MoreAppsCard.swift) */
+@Composable
+private fun LRLogo(size: androidx.compose.ui.unit.Dp) {
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val s = this.size.width / 512f
+        fun p(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x * s, y * s)
+        drawRoundRect(DeveloperBrand.logoTile, cornerRadius = androidx.compose.ui.geometry.CornerRadius(116f * s, 116f * s))
+        val letters = androidx.compose.ui.graphics.Path().apply {
+            // L
+            moveTo(132f * s, 146f * s); lineTo(132f * s, 370f * s); lineTo(232f * s, 370f * s)
+            // R: stam + boog (middelpunt 340,208, straal 62, van boven via rechts naar onder)
+            moveTo(292f * s, 370f * s); lineTo(292f * s, 146f * s); lineTo(340f * s, 146f * s)
+            arcTo(androidx.compose.ui.geometry.Rect(center = p(340f, 208f), radius = 62f * s), -90f, 180f, false)
+            lineTo(292f * s, 270f * s)
+            // R: poot
+            moveTo(338f * s, 270f * s); lineTo(390f * s, 370f * s)
+        }
+        drawPath(letters, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = 46f * s, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        drawCircle(DeveloperBrand.logoDot, radius = 34f * s, center = p(404f, 126f))
+        drawCircle(DeveloperBrand.logoTile, radius = 34f * s, center = p(404f, 126f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 14f * s))
+    }
+}
+
+/**
+ * Kaart "Meer apps van de ontwikkelaar" in de stijl van lrvdlinden.app (SPEC §5, zelfde ontwerp als Apple): donkere
+ * kaart, LR-logo, titel, subtitel en rechts de pil "Bekijk" met het adres. Tv: geen browser, dus alleen het adres
+ * (niet klikbaar, wel focusbaar zodat de lijst tot onderaan scrolt).
+ */
 @Composable
 private fun MoreAppsCard(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    val tv = Device.isTV
+    val logo = if (tv) 72.dp else 60.dp
     Row(
-        Modifier.fillMaxWidth()
-            .tvClickable(RoundedCornerShape(12.dp), scale = 1.02f, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        Modifier.widthIn(max = 720.dp).fillMaxWidth()
+            .tvClickable(shape, scale = 1.02f, onClick = onClick)
+            .clip(shape)
+            .background(DeveloperBrand.surface)
+            .border(1.dp, DeveloperBrand.line, shape)
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))
-                .background(Brush.linearGradient(listOf(T.accent, T.accent2))),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                repeat(2) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        repeat(2) { Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(Color.White)) }
-                    }
-                }
-            }
-        }
+        Box(Modifier.size(logo).border(1.dp, DeveloperBrand.line, RoundedCornerShape(logo * (116f / 512f)))) { LRLogo(logo) }
         Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.more_apps), color = T.accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.more_apps_sub), color = T.secondary, fontSize = 13.sp, lineHeight = 17.sp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(stringResource(R.string.more_apps), color = DeveloperBrand.accent, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+                lineHeight = 21.sp)
+            Text(stringResource(R.string.more_apps_sub), color = DeveloperBrand.muted, fontSize = 14.sp, lineHeight = 18.sp)
         }
         Spacer(Modifier.width(8.dp))
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            if (!Device.isTV) Text(stringResource(R.string.view), color = T.accent2, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text("lrvdlinden.app", color = T.secondary, fontSize = 11.sp)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (!tv) {
+                Text(stringResource(R.string.view), color = DeveloperBrand.onAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(DeveloperBrand.accent)
+                        .padding(horizontal = 14.dp, vertical = 6.dp))
+            }
+            Text("lrvdlinden.app", color = DeveloperBrand.muted, fontSize = if (tv) 14.sp else 11.sp, maxLines = 1)
         }
     }
 }
