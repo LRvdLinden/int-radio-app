@@ -67,13 +67,36 @@ class NameMap(unittest.TestCase):
     def test_missing_names(self):
         self.assertEqual(sn.build_name_map({'1': A}, {}), {})
 
-    def test_rebuild_keeps_u_and_previous_without_names(self):
-        tables = {'NL': {'u': {'1': A}, 'n': {'oldkey': B}}}
-        prev = {'NL': {'u': {'1': A}, 'n': {'prev': C}}}
-        sn.rebuild_tables(tables, {}, prev)
-        self.assertEqual(tables['NL'], {'u': {'1': A}, 'n': {'prev': C}})
-        sn.rebuild_tables(tables, {'1': 'Radio 538'}, prev)
-        self.assertEqual(tables['NL'], {'u': {'1': A}, 'n': {'538': A}})
+    def test_rebuild_without_names_keeps_n(self):
+        tables = {'NL': {'u': {'1': A}, 'n': {'radio538': B}}}
+        sn.rebuild_tables(tables, {})
+        self.assertEqual(tables['NL'], {'u': {'1': A}, 'n': {'radio538': B}})
+
+    def test_union_old_and_new_keys_nl(self):
+        # apps t/m build 51 zoeken met de oude sleutel (norm_key), nieuwe apps met de SPEC-sleutel: beide moeten werken
+        npo2 = 'https://www.nporadio2.nl/android-chrome-256x256.png'
+        tables = {'NL': {'u': {'n1': npo2, 'n2': npo2, 's1': A, 's2': B, 'q': C},
+                         'n': {'oldonly': A, 'qmusic': B, 'sky': C}}}
+        names = {'n1': 'NPO Radio 2', 'n2': 'NPO Radio 2 Soul & Jazz', 's1': 'Sky Radio', 's2': 'Sky Radio FM',
+                 'q': 'Qmusic'}
+        sn.rebuild_tables(tables, names)
+        n = tables['NL']['n']
+        self.assertEqual(n['nporadio2'], npo2)        # oude sleutel
+        self.assertEqual(n['npo2'], npo2)             # nieuwe sleutel
+        self.assertEqual(n['nporadio2souljazz'], npo2)
+        self.assertEqual(n['npo2souljazz'], npo2)
+        self.assertEqual(n['oldonly'], A)             # oude items blijven
+        self.assertEqual(n['qmusic'], C)              # botsing: nieuwe waarde wint
+        self.assertNotIn('sky', n)                    # ambigue nieuwe sleutel blijft weg (ook als hij er stond)
+        self.assertEqual(n['skyradio'], A)            # oude sleutels van beide Sky-zenders blijven
+        self.assertEqual(n['skyradiofm'], B)
+        self.assertEqual(tables['NL']['u'], {'n1': npo2, 'n2': npo2, 's1': A, 's2': B, 'q': C})
+
+    def test_legacy_key_matches_make_station_icons(self):
+        import make_station_icons as ms
+        for s in ('NPO Radio 2', 'Radio España', 'Qmusic Non-Stop', '100% NL'):
+            self.assertEqual(sn.legacy_key(s), ms.norm_key(s))
+        self.assertEqual(sn.legacy_key('NPO Radio 2'), 'nporadio2')
 
 
 class Fetch(unittest.TestCase):
@@ -116,8 +139,9 @@ class MergeWithNames(unittest.TestCase):
             mt.main(['tables', '--existing', ex, '--site', sd, '--out', out, '--names', names])
             got = mt.load_dir(out)
             self.assertEqual(got['NL']['u'], {'1': A, '2': C, '3': B})
-            self.assertEqual(got['NL']['n'], {'538': A, 'sky': C, 'sky101': B})
-            self.assertEqual(got['_world']['n'], {'world': B})
+            self.assertEqual(got['NL']['n'], {'538': A, 'radio538': A, 'sky': C, 'skyradio': C, 'sky101': B,
+                                              'skyradio101fm': B, 'oldstyle': B})
+            self.assertEqual(got['_world']['n'], {'world': B, 'theworldlive': B})
             with open(os.path.join(out, 'NL.json'), encoding='utf-8') as fh:
                 raw = fh.read()
             self.assertNotIn('\n', raw)

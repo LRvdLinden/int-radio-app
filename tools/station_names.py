@@ -2,9 +2,10 @@
 """Zendernamen voor de icoontabellen: de sleutel "n" (workflow Icons, job publish; build 52 §1).
 
 Tabel website/assets/data/icons/<CC>.json (+ _world.json) = {"u": {stationuuid: url}, "n": {naamsleutel: url}}.
-"n" wordt elke publish opnieuw opgebouwd uit "u" en de zendernaam per stationuuid (Radio Browser): per tabel
-alleen naamsleutels die binnen die tabel naar precies één logo wijzen; ambigue namen en sleutels korter dan 2
-tekens worden weggelaten. "u" verandert hier nooit.
+"n" wordt elke publish bijgewerkt uit "u" en de zendernaam per stationuuid (Radio Browser): de vereniging van de
+oude sleutels (norm_key, apps t/m build 51) en de nieuwe sleutels (hieronder); van de nieuwe alleen die binnen de
+tabel naar precies één logo wijzen (ambigue en korter dan 2 tekens weggelaten); bij een botsing wint de nieuwe.
+"u" verandert hier nooit (zie `rebuild_tables`).
 
 `normalize_station_name` moet in alle clients identiek zijn (Apple, Android, Windows/webspeler):
 1. Unicode NFKD, combining marks (categorie M*) weg, kleine letters;
@@ -45,8 +46,8 @@ def normalize_station_name(name):
     return ''.join(rest if rest else words)
 
 
-def build_name_map(urls_by_uuid, names):
-    """{naamsleutel: url} voor één tabel: alleen sleutels (≥ 2 tekens) die naar precies één URL wijzen."""
+def _name_groups(urls_by_uuid, names):
+    """{nieuwe sleutel: {url, ...}} voor één tabel (sleutels korter dan 2 tekens overgeslagen)."""
     seen = {}
     for uuid, url in (urls_by_uuid or {}).items():
         if not url:
@@ -55,7 +56,24 @@ def build_name_map(urls_by_uuid, names):
         if len(k) < MIN_KEY:
             continue
         seen.setdefault(k, set()).add(url)
-    return {k: next(iter(v)) for k, v in sorted(seen.items()) if len(v) == 1}
+    return seen
+
+
+def build_name_map(urls_by_uuid, names):
+    """{naamsleutel: url} voor één tabel: alleen sleutels (≥ 2 tekens) die naar precies één URL wijzen."""
+    return {k: next(iter(v)) for k, v in sorted(_name_groups(urls_by_uuid, names).items()) if len(v) == 1}
+
+
+def ambiguous_keys(urls_by_uuid, names):
+    """Nieuwe sleutels die binnen de tabel naar meer dan één URL wijzen."""
+    return {k for k, v in _name_groups(urls_by_uuid, names).items() if len(v) > 1}
+
+
+def legacy_key(name):
+    """De oude sleutel van "n" (apps t/m build 51: Apple/Android IconMap.key, web T.iconKey):
+    tools/make_station_icons.norm_key = NFKD, accenten weg, kleine letters, alleen letters en cijfers."""
+    import make_station_icons
+    return make_station_icons.norm_key(name)
 
 
 def names_from_cache(items):
@@ -63,15 +81,27 @@ def names_from_cache(items):
     return {u: e.get('n') for u, e in (items or {}).items() if isinstance(e, dict) and e.get('n')}
 
 
-def rebuild_tables(tables, names, previous=None):
-    """"n" van elke tabel opnieuw opbouwen uit "u" + namen. Zonder namen: de "n" van `previous` (de tabellen van
-    vóór deze run) blijft staan, zodat een mislukte naamstap niets weggooit. "u" blijft ongewijzigd."""
-    previous = previous or {}
-    for f, t in tables.items():
-        if names:
-            t['n'] = build_name_map(t.get('u'), names)
-        else:
-            t['n'] = dict((previous.get(f) or {}).get('n') or {})
+def rebuild_tables(tables, names):
+    """"n" = vereniging van de oude en de nieuwe sleutels (build 52 §1; apps t/m build 51 zoeken nog met de oude):
+    1. de "n" die er al staat (bestaande tabel + uitvoer van de jobs, samengevoegd door merge_icon_tables.merge;
+       die jobs schrijven oude sleutels);
+    2. aangevuld met de oude sleutel (`legacy_key`) van elke zender in "u" met een naam (wat er staat wint);
+    3. nieuwe sleutels (`normalize_station_name`) die binnen de tabel ambigu zijn eruit;
+    4. de eenduidige nieuwe sleutels erover (bij een botsing wint de nieuwe waarde).
+    Zonder namen blijft "n" zoals hij is. "u" verandert nooit."""
+    if not names:
+        return tables
+    for t in tables.values():
+        u = t.get('u') or {}
+        n = dict(t.get('n') or {})
+        for uuid, url in sorted(u.items()):
+            k = legacy_key(names.get(uuid) or '')
+            if k and url:
+                n.setdefault(k, url)
+        for k in ambiguous_keys(u, names):
+            n.pop(k, None)
+        n.update(build_name_map(u, names))
+        t['n'] = dict(sorted(n.items()))
     return tables
 
 
@@ -176,7 +206,7 @@ def main(argv=None):
         print(f'namen: {got} opgehaald, {known}/{len(uuids)} zenders met naam')
         return
     names = names_from_cache(items)
-    rebuild_tables(tables, names, merge_icon_tables.load_dir(a.tables))
+    rebuild_tables(tables, names)
     merge_icon_tables.write_dir(tables, a.tables)
     print(f'n opnieuw: {sum(len(t["n"]) for t in tables.values())} sleutels in {len(tables)} tabellen')
 

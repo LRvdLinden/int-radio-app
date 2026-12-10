@@ -15,9 +15,9 @@ Store-zoekjob van deze run, dan de site-job van deze run, dan wat er al stond. E
 slechtere voor dezelfde zender, nooit andersom. Er verdwijnt nooit iets uit een bestaande tabel, en er worden geen
 bestanden verwijderd.
 
-Met `--names` (names-cache.json, tools/station_names.py) wordt "n" daarna opnieuw opgebouwd: genormaliseerde
-zendernaam → logo, alleen namen die binnen de tabel naar precies één logo wijzen (build 52 §1). Uit "u" verdwijnt
-nooit iets.
+Met `--names` (names-cache.json, tools/station_names.py) krijgt "n" daarna ook de sleutels uit de zendernamen: de
+oude sleutel (norm_key, apps t/m build 51) en de nieuwe genormaliseerde naam (build 52 §1; alleen eenduidige, nieuwe
+wint bij een botsing). Uit "u" verdwijnt nooit iets.
 
 Gebruik (workflow Icons, job publish):
     python3 tools/merge_icon_tables.py tables --existing DIR [--appstore DIR] [--site DIR] --out DIR [--sources FILE] [--names FILE]
@@ -197,13 +197,11 @@ def main(argv=None):
     before = load_dir(a.existing)
     tables, sources = merge(before, load_dir(a.appstore), load_dir(a.site))
     if a.names is not None:
-        # "n" = genormaliseerde zendernaam → logo, alleen eenduidige namen; opnieuw uit "u" + namen (build 52 §1).
-        # Zonder bruikbare namen blijft de "n" van vóór deze run staan. "u" verandert hier niet.
+        # "n" = oude sleutels (apps t/m build 51) + nieuwe genormaliseerde zendernaam → logo (alleen eenduidige;
+        # nieuwe wint bij een botsing), build 52 §1. Zonder bruikbare namen blijft "n" zoals samengevoegd. "u" blijft.
         import station_names
         names = station_names.names_from_cache(load_items(a.names))
-        station_names.rebuild_tables(tables, names, before)
-        for f, t in tables.items():
-            sources.setdefault(f, {'u': {}, 'n': {}})['n'] = {k: 'name' for k in t['n']}
+        station_names.rebuild_tables(tables, names)
         print(f'namen: {len(names)} zenders; n: {sum(len(t["n"]) for t in tables.values())} sleutels')
     write_dir(tables, a.out)
     count = lambda ts: sum(len(x['u']) for x in ts.values())  # "n" wordt opnieuw opgebouwd, "u" groeit alleen
