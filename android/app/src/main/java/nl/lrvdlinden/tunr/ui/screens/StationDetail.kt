@@ -72,11 +72,7 @@ import java.text.NumberFormat
 @Composable
 fun StationDetailScreen(station: Station, onClose: () -> Unit) {
     val wide = isWide()
-    val similar = rememberLoad(station.uuid) {
-        val tag = station.firstTag
-        if (tag == null) emptyList()
-        else RadioBrowser.byTag(tag, station.countryCode.ifEmpty { null }, 30).filter { it.uuid != station.uuid }
-    }
+    val similar = rememberLoad(station.uuid) { RadioBrowser.similar(station) }
     val playFocus = rememberInitialFocus(key = station.uuid)
 
     LazyColumn(

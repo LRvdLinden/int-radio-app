@@ -212,6 +212,38 @@ object RadioBrowser {
     suspend fun byLanguage(language: String, limit: Int = PAGE) =
         stations(listOf("language" to language, "languageExact" to "true") + base("clickcount", limit))
 
+    private val similarCache = ConcurrentHashMap<String, Pair<Long, List<Station>>>()
+
+    /**
+     * "Vergelijkbare zenders" (SPEC §4, build 52): eerste tag in hetzelfde land op clickcount (30); minder dan 8 →
+     * aanvullen met dezelfde tag wereldwijd; geen tags → zelfde land. Zonder de zender zelf, zonder zenders met dezelfde
+     * genormaliseerde naam ([IconMap.key]) en zonder dubbele namen; max. 12. Cache per uuid 30 minuten.
+     */
+    suspend fun similar(s: Station): List<Station> {
+        val now = System.currentTimeMillis()
+        similarCache[s.uuid]?.let { (t, list) -> if (now - t < TTL_LIST) return list }
+        val cc = s.countryCode.trim().uppercase().takeIf { it.length == 2 }
+        val tag = s.firstTag
+        fun q(vararg extra: Pair<String, String>) = extra.toList() + listOf(
+            "order" to "clickcount", "reverse" to "true", "hidebroken" to "true", "limit" to "30",
+        )
+        val found = mutableListOf<Station>()
+        if (tag != null) {
+            if (cc != null) found += runCatching { stations(q("tag" to tag, "countrycode" to cc)) }.getOrDefault(emptyList())
+            if (found.size < 8) found += stations(q("tag" to tag))
+        } else {
+            found += stations(if (cc != null) q("countrycode" to cc) else q())
+        }
+        val own = IconMap.key(s.name)
+        val names = HashSet<String>().apply { add(own) }
+        val result = found.filter { o ->
+            val k = IconMap.key(o.name)
+            o.uuid != s.uuid && k.isNotEmpty() && names.add(k)
+        }.take(12)
+        similarCache[s.uuid] = now to result
+        return result
+    }
+
     /** Top 100 wereldwijd */
     suspend fun top100() = stations(base("clickcount", 100))
 

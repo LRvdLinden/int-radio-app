@@ -9,7 +9,15 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,7 +74,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +86,7 @@ import kotlinx.coroutines.delay
 import nl.lrvdlinden.tunr.Device
 import nl.lrvdlinden.tunr.R
 import nl.lrvdlinden.tunr.data.Library
+import nl.lrvdlinden.tunr.data.RadioBrowser
 import nl.lrvdlinden.tunr.data.Station
 import nl.lrvdlinden.tunr.player.RadioController
 import nl.lrvdlinden.tunr.ui.CircleIconButton
@@ -86,6 +94,8 @@ import nl.lrvdlinden.tunr.ui.EqualizerBars
 import nl.lrvdlinden.tunr.ui.LivePill
 import nl.lrvdlinden.tunr.ui.Nav
 import nl.lrvdlinden.tunr.ui.StationArt
+import nl.lrvdlinden.tunr.ui.StationRowSection
+import nl.lrvdlinden.tunr.ui.rememberLoad
 import nl.lrvdlinden.tunr.ui.T
 import nl.lrvdlinden.tunr.ui.heading
 import nl.lrvdlinden.tunr.ui.isWide
@@ -122,12 +132,33 @@ fun PlayerScreen(onClose: () -> Unit) {
             .fillMaxSize()
             .graphicsLayer { translationY = dragAnim.coerceAtLeast(0f) }
             .background(T.bg)
-            .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onDragEnd = { if (drag > 220f) onClose() else drag = 0f },
-                    onDragCancel = { drag = 0f },
-                ) { _, dy -> drag = (drag + dy).coerceAtLeast(0f) }
-            }
+            // omlaag slepen sluit: wat de scrollende inhoud bovenaan niet meer gebruikt, verschuift het scherm
+            .nestedScroll(remember {
+                object : NestedScrollConnection {
+                    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                        if (drag > 0f && available.y < 0f && source == NestedScrollSource.UserInput) {
+                            val used = maxOf(available.y, -drag)
+                            drag += used
+                            return Offset(0f, used)
+                        }
+                        return Offset.Zero
+                    }
+                    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                        if (available.y > 0f && source == NestedScrollSource.UserInput) {
+                            drag += available.y
+                            return Offset(0f, available.y)
+                        }
+                        return Offset.Zero
+                    }
+                    override suspend fun onPreFling(available: Velocity): Velocity {
+                        if (drag > 0f) {
+                            if (drag > 220f) onClose() else drag = 0f
+                            return available
+                        }
+                        return Velocity.Zero
+                    }
+                }
+            })
     ) {
         Backdrop(s, art)
 
@@ -217,26 +248,46 @@ fun PlayerScreen(onClose: () -> Unit) {
                 Spacer(Modifier.weight(1f))
                 if (!Device.isTV) Spacer(Modifier.size(44.dp))
             }
-            if (wide) {
-                Row(Modifier.fillMaxSize().padding(horizontal = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { content(if (Device.isTV) 340.dp else 320.dp) }
-                    Spacer(Modifier.width(48.dp))
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { info() }
-                }
-            } else {
-                Column(
-                    Modifier.fillMaxSize().padding(horizontal = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    content(300.dp)
-                    info()
+            // speler vult het scherm; daaronder (scrollen of D-pad omlaag) "Vergelijkbare zenders" (SPEC §4)
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val viewport = maxHeight
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    if (wide) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = viewport).padding(horizontal = 48.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { content(if (Device.isTV) 340.dp else 320.dp) }
+                            Spacer(Modifier.width(48.dp))
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { info() }
+                        }
+                    } else {
+                        Column(
+                            Modifier.fillMaxWidth().heightIn(min = viewport).padding(horizontal = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            content(300.dp)
+                            info()
+                        }
+                    }
+                    SimilarStationsRow(s)
+                    Spacer(Modifier.height(32.dp))
                 }
             }
         }
     }
 
     if (showSleep) SleepTimerDialog(onDismiss = { showSleep = false })
+}
+
+/** Horizontale rij "Vergelijkbare zenders" onder de speler (tik = afspelen); niets als er geen zijn */
+@Composable
+internal fun SimilarStationsRow(s: Station) {
+    val similar = rememberLoad(s.uuid) { RadioBrowser.similar(s) }
+    val list = similar.value
+    if (list != null && list.isEmpty()) return
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        StationRowSection(stringResource(R.string.similar_stations), similar)
+    }
 }
 
 @Composable
