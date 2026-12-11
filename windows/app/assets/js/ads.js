@@ -12,7 +12,7 @@
     var lab = T.t ? T.t('ad.label') : 'Ad';
     var ratio = ad.w > 0 && ad.h > 0 ? ad.w / ad.h : 4;
     return '<a class="adban" data-id="' + esc(ad.id) + '" href="' + esc(ad.url) + '" target="_blank" rel="noopener sponsored" style="aspect-ratio:' + ratio.toFixed(4) + '" aria-label="' + esc(ad.title ? lab + ': ' + ad.title : lab) + '">' +
-      '<img src="' + esc(ad.image) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><i>' + esc(lab) + '</i></a>';
+      '<img src="' + esc(ad.image) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>';
   }
   function slot(spot) {
     var ad = picks[spot];

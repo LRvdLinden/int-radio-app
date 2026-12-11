@@ -97,7 +97,8 @@ final class AdStore: ObservableObject {
     }
 }
 
-/// Banner van een plek: afbeelding in de verhouding van de plek (bijgesneden), label "Advertentie", tik = link openen.
+/// Banner van een plek: afbeelding in de verhouding van de plek (bijgesneden), zonder zichtbaar label
+/// (VoiceOver: "Advertentie: <titel>"), tik = link openen.
 /// Een GIF beweegt (niet met Beweging beperken).
 struct AdBanner: View {
     let spot: AdSpot
@@ -115,15 +116,6 @@ struct AdBanner: View {
                     .frame(maxWidth: 900)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.stroke))
-                    .overlay(alignment: .topLeading) {
-                        Text(L("ad.label"))
-                            .font(.system(size: 10, weight: .heavy))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                            .padding(6)
-                            .accessibilityHidden(true)
-                    }
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

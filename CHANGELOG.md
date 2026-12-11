@@ -4,6 +4,14 @@ Alle wijzigingen per build, met de versie erbij. Buildnummers zijn één doorlop
 
 Ook online: de pagina *changelog* op de website.
 
+## Build 56 · versie 1.0.0
+_2026-12-11_
+
+**Verbeterd**
+
+- Kleine verbeteringen. _(iPhone, iPad, Mac, Android, Windows)_  
+  <sub>Minor improvements.</sub>
+
 ## Build 55 · versie 1.0.0
 _2026-12-11_
 
