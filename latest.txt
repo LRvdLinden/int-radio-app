@@ -1,0 +1,44 @@
+commit: 37d05d5212a0dee29dc2496750c1377428ee6527
+ios: success  tvos: success  macos: success  watchos: success
+
+=== bestemmingen ===
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild -showdestinations -project Tunr.xcodeproj -scheme Tunr
+
+Resolve Package Graph
+
+Fetching from https://github.com/googlecast/google-cast-ios-sdk
+
+Fetching from https://github.com/google/gtm-session-fetcher.git
+
+Creating working copy of package ‘google-cast-ios-sdk’
+
+Checking out 4.8.6 of package ‘google-cast-ios-sdk’
+
+Creating working copy of package ‘gtm-session-fetcher’
+
+Checking out 3.5.0 of package ‘gtm-session-fetcher’
+
+
+Resolved source packages:
+  GTMSessionFetcher: https://github.com/google/gtm-session-fetcher.git @ 3.5.0
+  GoogleCast: https://github.com/googlecast/google-cast-ios-sdk @ 4.8.6
+
+
+
+	Available destinations for the "Tunr" scheme:
+		{ platform:macOS, arch:arm64, id:f610823672f7f934b6e8117400e888bb8c55eb23, name:My Mac }
+		{ platform:iOS, id:dvtdevice-DVTiPhonePlaceholder-iphoneos:placeholder, name:Any iOS Device }
+		{ platform:iOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-iphonesimulator:placeholder, name:Any iOS Simulator Device }
+		{ platform:macOS, name:Any Mac }
+		{ platform:tvOS, id:dvtdevice-DVTiOSDevicePlaceholder-appletvos:placeholder, name:Any tvOS Device }
+		{ platform:tvOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-appletvsimulator:placeholder, name:Any tvOS Simulator Device }
+
+=== ios errors ===
+2026-12-11 11:40:58.786 appintentsnltrainingprocessor[6306:22034] error: Unable to parse extract.actionsdata
+
+=== tvos errors ===
+
+=== macos errors ===
+
+=== watchos errors ===
