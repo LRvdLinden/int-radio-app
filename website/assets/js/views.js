@@ -79,6 +79,7 @@
     var recents = T.store.recents(), favs = T.store.favorites(), region = T.store.region;
     el.innerHTML = '<div class="pg"><header class="top"><span class="mob">' + T.TUNR_LOGO() + '</span><span class="sp"></span>' + T.ui.ccBtn() + T.ui.gearBtn() + '</header>' +
       '<h1 class="greet"><small>' + esc(T.flag(c.cc) + ' ' + cn) + '</small>' + esc(T.ui.greeting()) + '</h1>' +
+      (T.ads ? T.ads.slot('discover') : '') +
       '<div id="hero"><div class="sk skhero"></div></div>' +
       (recents.length ? T.ui.row(t('row.continue'), recents, { all: '#/library?seg=recent' }) : '') +
       '<div id="local">' + (region ? T.ui.skRow() : localPick()) + '</div>' +
@@ -466,7 +467,7 @@
       }
       el.innerHTML = '<div class="pg"><header class="top"><h1 class="ptitle" style="margin:0;font-size:clamp(28px,4.4vw,40px)">' + esc(t('tab.library')) + '</h1><span class="sp"></span>' + T.ui.gearBtn() + '</header>' +
         '<div class="seg" role="tablist" style="margin:4px 0 22px"><button type="button" role="tab" data-seg="fav" aria-pressed="' + (seg === 'fav') + '" aria-selected="' + (seg === 'fav') + '">' + esc(t('lib.fav')) + (favs.length ? ' · ' + favs.length : '') + '</button><button type="button" role="tab" data-seg="podcasts" aria-pressed="' + (seg === 'podcasts') + '" aria-selected="' + (seg === 'podcasts') + '">' + esc(t('seg.podcasts')) + (T.store.follows().length ? ' · ' + T.store.follows().length : '') + '</button><button type="button" role="tab" data-seg="recent" aria-pressed="' + (seg === 'recent') + '" aria-selected="' + (seg === 'recent') + '">' + esc(t('lib.recent')) + '</button></div>' +
-        body + '</div>';
+        (T.ads ? T.ads.slot('library') : '') + body + '</div>';
       T.ui.syncPlaying();
     }
     el.onclick = function (e) {

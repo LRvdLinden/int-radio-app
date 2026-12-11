@@ -412,6 +412,7 @@
       '<div class="more"><button type="button" data-act="share">' + I('share') + esc(t('player.share')) + '</button>' +
       '<button type="button" data-act="sleep" class="' + (end ? 'on' : '') + '">' + I('moon') + esc(t('player.sleep')) + (end ? '<small>' + left + ' min</small>' : '') + '</button>' +
       '<a href="#/station/' + encodeURIComponent(s.id) + '" data-act="closefull-nav" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:14px;background:#ffffff10;border:1px solid #ffffff14;font-size:12.5px;font-weight:700;color:#ffffffd0">' + I('info') + esc(t('player.info')) + '</a></div>' +
+      (T.ads ? T.ads.slot('player') : '') +
       '<div id="fsim">' + (simOk(s.id) ? simRow(simCache[s.id].a) : '') + '</div></div>';
     var fin = full.querySelector('.fin'); if (fin && oldTop) fin.scrollTop = oldTop;
     var sc = full.querySelector('#fsim .scroller'); if (sc && oldLeft) sc.scrollLeft = oldLeft;

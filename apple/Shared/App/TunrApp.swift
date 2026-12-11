@@ -24,6 +24,8 @@ struct TunrApp: App {
         // widgets, Bedieningspaneel en App Intents (App Group, zie WidgetSync.swift)
         TunrIntentHandler.ensureAppHandler()
         WidgetSync.shared.start()
+        // advertenties (beheer.tunr.online; tunr-beheer/docs/CONTRACT.md)
+        AdStore.shared.refreshIfDue()
         #endif
         #if os(iOS) && canImport(ActivityKit)
         // Live Activity "Nu speelt" (Dynamic Island, vergrendelscherm)
@@ -69,6 +71,7 @@ struct TunrApp: App {
                 Task { await library.refreshFavorites() }
                 StatsPing.shared.pingIfDue()
                 #if os(iOS) || os(macOS)
+                AdStore.shared.refreshIfDue()
                 WidgetSync.shared.handlePendingCommand()
                 #endif
             }

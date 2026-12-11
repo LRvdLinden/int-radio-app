@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import nl.lrvdlinden.tunr.Device
+import nl.lrvdlinden.tunr.ui.AdBanner
 import nl.lrvdlinden.tunr.LocaleHelper
 import nl.lrvdlinden.tunr.R
 import nl.lrvdlinden.tunr.data.GENRE_TAGS
@@ -142,6 +143,9 @@ fun DiscoverScreen() {
         }
         if (Device.isTV && currentEpisode != null) {
             item(key = "nowplaying-episode") { TvEpisodeNowPlayingCard(currentEpisode!!) }
+        }
+        if (!Device.isTV) {
+            item(key = "ad") { AdBanner("discover", Modifier.padding(horizontal = Dims.edge)) }
         }
         item(key = "hero") {
             val list = popular.value?.take(6)

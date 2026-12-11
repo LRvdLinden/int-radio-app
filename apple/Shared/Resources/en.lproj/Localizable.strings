@@ -259,3 +259,5 @@
 "Stop Tunr" = "Stop Tunr";
 "Playing" = "Playing";
 "qr.scanHint" = "Scan with your phone to open the page.";
+"ad.label" = "Ad";
+"ad.hint" = "Opens the advertiser's website";

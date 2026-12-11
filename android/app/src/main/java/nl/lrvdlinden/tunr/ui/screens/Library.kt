@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import nl.lrvdlinden.tunr.Device
+import nl.lrvdlinden.tunr.ui.AdBanner
 import nl.lrvdlinden.tunr.R
 import nl.lrvdlinden.tunr.data.Library
 import nl.lrvdlinden.tunr.data.Station
@@ -78,6 +79,7 @@ fun LibraryScreen() {
                 Nav.push(Route.Settings)
             }
         }
+        AdBanner("library", Modifier.padding(start = Dims.edge, end = Dims.edge, top = 12.dp))
         // Gesegmenteerde keuze: Favorieten · Podcasts · Recent (SPEC §8)
         SegmentedControl(
             listOf(stringResource(R.string.tab_favorites), stringResource(R.string.podcasts), stringResource(R.string.recent)),

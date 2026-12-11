@@ -235,4 +235,5 @@
     <string name="widget_no_favorites">Nog geen favorieten. Voeg zenders toe in Tunr met het hartje.</string>
     <string name="widget_preview_station">Jouw zender</string>
     <string name="widget_preview_track">Titel - Artiest</string>
+    <string name="ad_label">Advertentie</string>
 </resources>

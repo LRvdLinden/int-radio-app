@@ -108,6 +108,9 @@ struct DiscoverView: View {
 
                 #if os(tvOS)
                 NowPlayingCard()
+                #else
+                AdBanner(spot: .discover)
+                    .padding(.horizontal, Theme.edge)
                 #endif
 
                 hero

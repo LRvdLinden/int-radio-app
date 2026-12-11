@@ -1,6 +1,33 @@
 {
   "builds": [
     {
+      "build": 53,
+      "version": "1.0.0",
+      "date": "2026-12-11",
+      "items": [
+        {
+          "type": "fixed",
+          "platforms": [
+            "macos"
+          ],
+          "nl": "Op de Mac reageert de zijbalk (Ontdek, Bladeren, Kaart, Zoeken, Bibliotheek) weer op een klik.",
+          "en": "On the Mac, the sidebar (Discover, Browse, Map, Search, Library) responds to clicks again."
+        },
+        {
+          "type": "new",
+          "platforms": [
+            "ios",
+            "ipados",
+            "macos",
+            "android",
+            "windows"
+          ],
+          "nl": "Ruimte voor aanbevelingen: af en toe een banner op Ontdek, in de speler of in de Bibliotheek, duidelijk gemarkeerd als advertentie. Zonder tracking: alleen een tik wordt anoniem geteld.",
+          "en": "Room for recommendations: now and then a banner on Discover, in the player or in the Library, clearly marked as an ad. No tracking: only a tap is counted anonymously."
+        }
+      ]
+    },
+    {
       "build": 52,
       "version": "1.0.0",
       "date": "2026-12-10",

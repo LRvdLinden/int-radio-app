@@ -79,6 +79,12 @@ struct PlayerView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     main(s, size: geo.size)
                         .frame(width: geo.size.width, height: geo.size.height)
+                    #if !os(tvOS)
+                    AdBanner(spot: .player)
+                        .padding(.horizontal, Theme.edge)
+                        .padding(.bottom, 20)
+                        .frame(maxWidth: .infinity)
+                    #endif
                     SimilarStationsRow(station: s)
                         .padding(.bottom, tvScaled(40))
                 }

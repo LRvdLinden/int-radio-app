@@ -259,3 +259,5 @@
 "Stop Tunr" = "Tunr stoppen";
 "Playing" = "Speelt";
 "qr.scanHint" = "Scan met je telefoon om de pagina te openen.";
+"ad.label" = "Advertentie";
+"ad.hint" = "Opent de website van de adverteerder";

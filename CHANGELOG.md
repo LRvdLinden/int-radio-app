@@ -4,6 +4,19 @@ Alle wijzigingen per build, met de versie erbij. Buildnummers zijn één doorlop
 
 Ook online: de pagina *changelog* op de website.
 
+## Build 53 · versie 1.0.0
+_2026-12-11_
+
+**Nieuw**
+
+- Ruimte voor aanbevelingen: af en toe een banner op Ontdek, in de speler of in de Bibliotheek, duidelijk gemarkeerd als advertentie. Zonder tracking: alleen een tik wordt anoniem geteld. _(iPhone, iPad, Mac, Android, Windows)_  
+  <sub>Room for recommendations: now and then a banner on Discover, in the player or in the Library, clearly marked as an ad. No tracking: only a tap is counted anonymously.</sub>
+
+**Opgelost**
+
+- Op de Mac reageert de zijbalk (Ontdek, Bladeren, Kaart, Zoeken, Bibliotheek) weer op een klik. _(Mac)_  
+  <sub>On the Mac, the sidebar (Discover, Browse, Map, Search, Library) responds to clicks again.</sub>
+
 ## Build 52 · versie 1.0.0
 _2026-12-10_
 

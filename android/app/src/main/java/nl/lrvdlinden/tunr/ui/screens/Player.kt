@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import nl.lrvdlinden.tunr.Device
+import nl.lrvdlinden.tunr.ui.AdBanner
 import nl.lrvdlinden.tunr.R
 import nl.lrvdlinden.tunr.data.Library
 import nl.lrvdlinden.tunr.data.RadioBrowser
@@ -270,6 +271,7 @@ fun PlayerScreen(onClose: () -> Unit) {
                             info()
                         }
                     }
+                    AdBanner("player", Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
                     SimilarStationsRow(s)
                     Spacer(Modifier.height(32.dp))
                 }

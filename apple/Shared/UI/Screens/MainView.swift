@@ -125,8 +125,10 @@ struct SidebarLayout: View {
         List(selection: Binding<AppTab?>(get: { app.tab }, set: { if let t = $0 { app.tab = t } })) {
             Section {
                 ForEach(AppTab.main) { tab in
+                    // tag van hetzelfde type als de selectie (AppTab, niet AppTab?):
+                    // macOS negeert klikken als de typen niet gelijk zijn
                     Label(tab.title, systemImage: tab.symbol)
-                        .tag(AppTab?.some(tab))
+                        .tag(tab)
                 }
             } header: {
                 TunrLogo(size: 20)

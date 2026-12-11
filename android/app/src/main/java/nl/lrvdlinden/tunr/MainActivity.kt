@@ -78,6 +78,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     override fun onResume() {
         super.onResume()
         if (!ScreenshotMode.isActive) Stats.pingIfDue(applicationContext)
+        if (!ScreenshotMode.isActive && !Device.isTV) nl.lrvdlinden.tunr.data.Ads.refreshIfDue()
     }
 
     /** Android 13+: toestemming voor de mediamelding (één keer vragen, niet op tv). */

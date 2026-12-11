@@ -105,6 +105,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    // advertenties: GIF en bewegende WebP
+    implementation("io.coil-kt:coil-gif:2.7.0")
 
     // Afspelen: Media3 (ExoPlayer + HLS + OkHttp) en MediaLibraryService (melding, vergrendelscherm, Android Auto)
     val media3 = "1.5.1"

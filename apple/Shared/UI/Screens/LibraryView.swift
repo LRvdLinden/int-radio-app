@@ -39,6 +39,9 @@ struct LibraryView: View {
             header
             #if os(tvOS)
             NowPlayingCard()   // terug naar de speler (tv heeft geen miniplayer)
+            #else
+            AdBanner(spot: .library)
+                .padding(.horizontal, Theme.edge)
             #endif
             Picker(L("tab.library"), selection: $segment) {
                 ForEach(Segment.allCases) { Text($0.title).tag($0) }
