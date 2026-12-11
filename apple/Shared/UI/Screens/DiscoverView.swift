@@ -108,9 +108,6 @@ struct DiscoverView: View {
 
                 #if os(tvOS)
                 NowPlayingCard()
-                #else
-                AdBanner(spot: .discover)
-                    .padding(.horizontal, Theme.edge)
                 #endif
 
                 hero
@@ -118,6 +115,12 @@ struct DiscoverView: View {
                 if !library.recents.isEmpty {
                     StationShelf(title: L("row.continue"), stations: library.recents, source: .recents)
                 }
+
+                // advertentie: onder Verder luisteren (zonder recente zenders: onder de hero)
+                #if !os(tvOS)
+                AdBanner(spot: .discover)
+                    .padding(.horizontal, Theme.edge)
+                #endif
 
                 localRow
 

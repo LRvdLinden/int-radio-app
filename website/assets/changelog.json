@@ -1,6 +1,25 @@
 {
   "builds": [
     {
+      "build": 55,
+      "version": "1.0.0",
+      "date": "2026-12-11",
+      "items": [
+        {
+          "type": "improved",
+          "platforms": [
+            "ios",
+            "ipados",
+            "macos",
+            "android",
+            "windows"
+          ],
+          "nl": "Kleine verbeteringen.",
+          "en": "Minor improvements."
+        }
+      ]
+    },
+    {
       "build": 54,
       "version": "1.0.0",
       "date": "2026-12-11",

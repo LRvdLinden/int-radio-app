@@ -1,10 +1,5 @@
 import SwiftUI
 import ImageIO
-#if canImport(UIKit)
-import UIKit
-#elseif canImport(AppKit)
-import AppKit
-#endif
 
 // Advertenties (tunr-beheer/docs/CONTRACT.md, Advertenties). Lijst van `{statsURL}/functions/v1/ads`, beheerd in
 // beheer.tunr.online. Drie plekken met een vast formaat: discover (1200×300), player (1200×200), library (1200×300).
@@ -142,152 +137,115 @@ struct AdBanner: View {
     }
 }
 
-/// Afbeelding van een advertentie: PNG/JPEG/WebP stil, GIF bewegend. Eigen kleine cache (gedeeld met URLCache).
+/// Afbeelding van een advertentie: PNG/JPEG/WebP stil, GIF (en bewegende WebP) bewegend.
+/// De frames worden buiten de hoofdthread gedecodeerd (verkleind tot wat nodig is) en in SwiftUI afgespeeld,
+/// zodat het eerste beeld er altijd staat. Met Beweging beperken alleen het eerste beeld.
 struct AdImage: View {
     let url: URL?
-    @State private var data: Data?
+    @State private var anim: AdAnimation?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
             Theme.surface
-            if let data {
-                AnimatedImageView(data: data, animate: !reduceMotion)
-                    .transition(.opacity)
+            if let anim, let first = anim.frames.first {
+                if anim.frames.count > 1 && !reduceMotion {
+                    TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { ctx in
+                        frame(anim.frame(at: ctx.date))
+                    }
+                } else {
+                    frame(first)
+                }
             }
         }
+        .clipped()
         .task(id: url) {
             guard let url else { return }
-            if let hit = AdImageCache.shared.object(forKey: url as NSURL) { data = hit as Data; return }
-            var req = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad, timeoutInterval: 20)
+            if let hit = AdAnimation.cache.object(forKey: url as NSURL) { anim = hit; return }
+            var req = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad, timeoutInterval: 60)
             req.setValue(Brand.userAgent, forHTTPHeaderField: "User-Agent")
             guard let (d, resp) = try? await URLSession.shared.data(for: req),
                   (resp as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false,
                   d.count <= 12 * 1024 * 1024 else { return }
-            AdImageCache.shared.setObject(d as NSData, forKey: url as NSURL, cost: d.count)
-            withAnimation(.easeIn(duration: 0.2)) { data = d }
+            let decoded = await Task.detached(priority: .utility) { AdAnimation.decode(d) }.value
+            guard let decoded, !Task.isCancelled else { return }
+            AdAnimation.cache.setObject(decoded, forKey: url as NSURL, cost: decoded.bytes)
+            withAnimation(.easeIn(duration: 0.2)) { anim = decoded }
         }
+    }
+
+    private func frame(_ cg: CGImage) -> some View {
+        Image(decorative: cg, scale: 1)
+            .resizable()
+            .interpolation(.high)
+            .scaledToFill()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
     }
 }
 
-enum AdImageCache {
-    static let shared: NSCache<NSURL, NSData> = {
-        let c = NSCache<NSURL, NSData>()
-        c.totalCostLimit = 40 * 1024 * 1024
+/// Gedecodeerde frames van een (bewegende) afbeelding, met de duur per frame.
+final class AdAnimation: @unchecked Sendable {
+    let frames: [CGImage]
+    let starts: [Double]   // begintijd per frame binnen één ronde
+    let total: Double
+    let bytes: Int
+
+    init(frames: [CGImage], delays: [Double]) {
+        self.frames = frames
+        var t = 0.0, s: [Double] = []
+        for d in delays { s.append(t); t += d }
+        starts = s
+        total = max(t, 0.01)
+        bytes = frames.reduce(0) { $0 + $1.bytesPerRow * $1.height }
+    }
+
+    func frame(at date: Date) -> CGImage {
+        guard frames.count > 1 else { return frames[0] }
+        let t = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: total)
+        var lo = 0, hi = starts.count - 1
+        while lo < hi { let mid = (lo + hi + 1) / 2; if starts[mid] <= t { lo = mid } else { hi = mid - 1 } }
+        return frames[lo]
+    }
+
+    static let cache: NSCache<NSURL, AdAnimation> = {
+        let c = NSCache<NSURL, AdAnimation>()
+        c.totalCostLimit = 160 * 1024 * 1024
         return c
     }()
-}
 
-#if os(iOS)
-/// UIImageView met *aspect fill*; GIF-frames met hun eigen duur.
-struct AnimatedImageView: UIViewRepresentable {
-    let data: Data
-    let animate: Bool
-
-    func makeUIView(context: Context) -> UIImageView {
-        let v = UIImageView()
-        v.contentMode = .scaleAspectFill
-        v.clipsToBounds = true
-        v.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        v.setContentHuggingPriority(.defaultLow, for: .vertical)
-        v.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        v.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
-        return v
-    }
-
-    func updateUIView(_ v: UIImageView, context: Context) {
-        v.image = AnimatedFrames.image(from: data, animate: animate)
-    }
-}
-#elseif os(macOS)
-/// NSImageView speelt een GIF zelf af; *aspect fill* via een laag.
-struct AnimatedImageView: NSViewRepresentable {
-    let data: Data
-    let animate: Bool
-
-    func makeNSView(context: Context) -> NSView {
-        let v = NSView()
-        v.wantsLayer = true
-        v.layer?.masksToBounds = true
-        let iv = NSImageView()
-        iv.imageScaling = .scaleProportionallyUpOrDown
-        iv.translatesAutoresizingMaskIntoConstraints = true
-        iv.autoresizingMask = [.width, .height]
-        v.addSubview(iv)
-        return v
-    }
-
-    func updateNSView(_ v: NSView, context: Context) {
-        guard let iv = v.subviews.first as? NSImageView else { return }
-        let img = animate ? NSImage(data: data) : AnimatedFrames.firstFrame(data).map { NSImage(cgImage: $0, size: .zero) }
-        iv.image = img
-        iv.animates = animate
-        // aspect fill: de afbeelding zo groot dat hij het vak vult, gecentreerd
-        if let s = img?.size, s.width > 0, s.height > 0, v.bounds.width > 0 {
-            let scale = max(v.bounds.width / s.width, v.bounds.height / s.height)
-            let w = s.width * scale, h = s.height * scale
-            iv.frame = CGRect(x: (v.bounds.width - w) / 2, y: (v.bounds.height - h) / 2, width: w, height: h)
-        } else {
-            iv.frame = v.bounds
+    /// Hoogstens 300 frames en ± 96 MB gedecodeerd: grote GIF's worden verkleind (nooit groter dan 1200 px breed).
+    static func decode(_ data: Data) -> AdAnimation? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+        let n = min(CGImageSourceGetCount(src), 300)
+        guard n > 0 else { return nil }
+        let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
+        let w = (props?[kCGImagePropertyPixelWidth] as? Int) ?? 1200
+        let h = (props?[kCGImagePropertyPixelHeight] as? Int) ?? 300
+        let budget = 96.0 * 1024 * 1024
+        let perFrame = Double(max(w, 1) * max(h, 1) * 4)
+        let scale = min(1.0, 1200.0 / Double(max(w, 1)), sqrt(budget / (perFrame * Double(n))))
+        let maxPixel = max(64, Int(Double(max(w, h)) * scale))
+        let opts = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                    kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: maxPixel] as CFDictionary
+        var frames: [CGImage] = [], delays: [Double] = []
+        for i in 0..<n {
+            guard let cg = CGImageSourceCreateThumbnailAtIndex(src, i, opts) ?? CGImageSourceCreateImageAtIndex(src, i, nil) else { continue }
+            frames.append(cg)
+            delays.append(delay(src, i))
         }
-        iv.autoresizingMask = []
-        context.coordinator.observe(v, iv)
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    /// Bij een andere grootte van het vak opnieuw schalen.
-    final class Coordinator {
-        private var token: NSObjectProtocol?
-        func observe(_ v: NSView, _ iv: NSImageView) {
-            guard token == nil else { return }
-            v.postsFrameChangedNotifications = true
-            token = NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: v, queue: .main) { [weak v, weak iv] _ in
-                guard let v, let iv, let s = iv.image?.size, s.width > 0, s.height > 0 else { return }
-                let scale = max(v.bounds.width / s.width, v.bounds.height / s.height)
-                let w = s.width * scale, h = s.height * scale
-                iv.frame = CGRect(x: (v.bounds.width - w) / 2, y: (v.bounds.height - h) / 2, width: w, height: h)
-            }
-        }
-        deinit { if let token { NotificationCenter.default.removeObserver(token) } }
-    }
-}
-#else
-struct AnimatedImageView: View {
-    let data: Data
-    let animate: Bool
-    var body: some View { EmptyView() }
-}
-#endif
-
-enum AnimatedFrames {
-    static func firstFrame(_ data: Data) -> CGImage? {
-        guard let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        return CGImageSourceCreateImageAtIndex(src, 0, nil)
-    }
-
-    #if os(iOS)
-    static func image(from data: Data, animate: Bool) -> UIImage? {
-        guard let src = CGImageSourceCreateWithData(data as CFData, nil) else { return UIImage(data: data) }
-        let n = CGImageSourceGetCount(src)
-        guard animate, n > 1 else { return firstFrame(data).map { UIImage(cgImage: $0) } ?? UIImage(data: data) }
-        var frames: [UIImage] = []
-        var total: Double = 0
-        for i in 0..<min(n, 300) {
-            guard let cg = CGImageSourceCreateImageAtIndex(src, i, nil) else { continue }
-            frames.append(UIImage(cgImage: cg))
-            total += delay(src, i)
-        }
-        return UIImage.animatedImage(with: frames, duration: max(total, 0.1))
+        return frames.isEmpty ? nil : AdAnimation(frames: frames, delays: delays)
     }
 
     private static func delay(_ src: CGImageSource, _ i: Int) -> Double {
-        let props = CGImageSourceCopyPropertiesAtIndex(src, i, nil) as? [CFString: Any]
-        let gif = props?[kCGImagePropertyGIFDictionary] as? [CFString: Any]
-        let webp = props?[kCGImagePropertyWebPDictionary] as? [CFString: Any]
+        let p = CGImageSourceCopyPropertiesAtIndex(src, i, nil) as? [CFString: Any]
+        let gif = p?[kCGImagePropertyGIFDictionary] as? [CFString: Any]
+        let webp = p?[kCGImagePropertyWebPDictionary] as? [CFString: Any]
+        let png = p?[kCGImagePropertyPNGDictionary] as? [CFString: Any]
         let d = (gif?[kCGImagePropertyGIFUnclampedDelayTime] as? Double) ?? (gif?[kCGImagePropertyGIFDelayTime] as? Double)
-            ?? (webp?[kCGImagePropertyWebPUnclampedDelayTime] as? Double) ?? (webp?[kCGImagePropertyWebPDelayTime] as? Double) ?? 0.1
+            ?? (webp?[kCGImagePropertyWebPUnclampedDelayTime] as? Double) ?? (webp?[kCGImagePropertyWebPDelayTime] as? Double)
+            ?? (png?[kCGImagePropertyAPNGUnclampedDelayTime] as? Double) ?? (png?[kCGImagePropertyAPNGDelayTime] as? Double) ?? 0.1
+        // zoals browsers: heel korte vertragingen (< 20 ms) als 100 ms
         return d < 0.02 ? 0.1 : d
     }
-    #endif
 }

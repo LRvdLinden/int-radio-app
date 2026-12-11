@@ -79,9 +79,9 @@
     var recents = T.store.recents(), favs = T.store.favorites(), region = T.store.region;
     el.innerHTML = '<div class="pg"><header class="top"><span class="mob">' + T.TUNR_LOGO() + '</span><span class="sp"></span>' + T.ui.ccBtn() + T.ui.gearBtn() + '</header>' +
       '<h1 class="greet"><small>' + esc(T.flag(c.cc) + ' ' + cn) + '</small>' + esc(T.ui.greeting()) + '</h1>' +
-      (T.ads ? T.ads.slot('discover') : '') +
       '<div id="hero"><div class="sk skhero"></div></div>' +
       (recents.length ? T.ui.row(t('row.continue'), recents, { all: '#/library?seg=recent' }) : '') +
+      (T.ads ? T.ads.slot('discover') : '') +
       '<div id="local">' + (region ? T.ui.skRow() : localPick()) + '</div>' +
       '<div id="pop">' + T.ui.skRow() + '</div><div id="trend">' + T.ui.skRow() + '</div>' +
       (T.store.continueEps().length ? T.ui.epRow(t('pod.continue'), T.store.continueEps(), { all: '#/library?seg=podcasts' }) : '') +

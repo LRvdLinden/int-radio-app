@@ -101,6 +101,7 @@ fun DiscoverScreen() {
     val land = localizedCountryName(cc, country?.name ?: cc)
     val region by Library.localRegion.collectAsState()
     val recents by Library.recents.collectAsState()
+    val adPicks by nl.lrvdlinden.tunr.data.Ads.picks.collectAsState()
     val favorites by Library.favorites.collectAsState()
     val current by RadioController.station.collectAsState()
     val currentEpisode by RadioController.episode.collectAsState()
@@ -144,9 +145,6 @@ fun DiscoverScreen() {
         if (Device.isTV && currentEpisode != null) {
             item(key = "nowplaying-episode") { TvEpisodeNowPlayingCard(currentEpisode!!) }
         }
-        if (!Device.isTV) {
-            item(key = "ad") { AdBanner("discover", Modifier.padding(horizontal = Dims.edge)) }
-        }
         item(key = "hero") {
             val list = popular.value?.take(6)
             when {
@@ -158,6 +156,10 @@ fun DiscoverScreen() {
         if (recents.isNotEmpty()) item(key = "recent") {
             StationRowSection(stringResource(R.string.continue_listening), null, recents.take(15),
                 onSeeAll = { Nav.grid(GridSource.Recents) })
+        }
+        // advertentie: onder Verder luisteren (zonder recente zenders: onder de hero); alleen als er een is (geen lege ruimte)
+        if (!Device.isTV && adPicks.containsKey("discover")) {
+            item(key = "ad") { AdBanner("discover", Modifier.padding(horizontal = Dims.edge)) }
         }
         item(key = "local") {
             if (region == null) PickRegionCard()
