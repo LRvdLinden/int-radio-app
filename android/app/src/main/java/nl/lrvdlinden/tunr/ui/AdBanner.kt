@@ -44,6 +44,7 @@ fun AdBanner(spot: String, modifier: Modifier = Modifier) {
     if (Device.isTV || ScreenshotMode.isActive) return
     val picks by Ads.picks.collectAsState()
     val ad = picks[spot] ?: return
+    androidx.compose.runtime.LaunchedEffect(ad.id) { Ads.recordView(ad) }
     val context = LocalContext.current
     val label = stringResource(R.string.ad_label)
     val shape = RoundedCornerShape(14.dp)

@@ -15,6 +15,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import nl.lrvdlinden.tunr.Brand
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -60,6 +61,25 @@ object Ads {
             } finally {
                 inFlight.set(false)
             }
+        }
+    }
+
+    private val lastViews = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** Weergave tellen als de banner in beeld komt: hoogstens 1× per 10 minuten per advertentie (anoniem, geen id). */
+    fun recordView(ad: Ad) {
+        val base = Brand.STATS_URL.trim().trimEnd('/')
+        if (base.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val last = lastViews[ad.id] ?: 0L
+        if (now - last < 10L * 60 * 1000) return
+        lastViews[ad.id] = now
+        scope.launch {
+            try {
+                val req = Request.Builder().url("$base/functions/v1/ads?view=" + java.net.URLEncoder.encode(ad.id, "UTF-8"))
+                    .post(ByteArray(0).toRequestBody(null)).build()
+                Http.client.newCall(req).execute().close()
+            } catch (_: Exception) { }
         }
     }
 

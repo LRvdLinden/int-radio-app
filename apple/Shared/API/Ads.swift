@@ -40,6 +40,24 @@ final class AdStore: ObservableObject {
 
     func ad(for spot: AdSpot) -> Ad? { picks[spot.rawValue] }
 
+    private var lastViews: [String: Date] = [:]
+    /// Weergave tellen als de banner in beeld komt: hoogstens 1× per 10 minuten per advertentie (anoniem, geen id).
+    func recordView(_ ad: Ad) {
+        #if os(iOS) || os(macOS)
+        guard !ScreenshotMode.isActive else { return }
+        if let at = lastViews[ad.id], Date().timeIntervalSince(at) < 600 { return }
+        var base = Brand.statsURL.trimmingCharacters(in: .whitespaces)
+        while base.hasSuffix("/") { base.removeLast() }
+        guard !base.isEmpty, let id = ad.id.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(["-"])),
+              let url = URL(string: base + "/functions/v1/ads?view=" + id) else { return }
+        lastViews[ad.id] = Date()
+        var req = URLRequest(url: url, timeoutInterval: 15)
+        req.httpMethod = "POST"
+        req.setValue(Brand.userAgent, forHTTPHeaderField: "User-Agent")
+        Task.detached { _ = try? await URLSession.shared.data(for: req) }
+        #endif
+    }
+
     /// Bij het starten en bij terugkomen naar de voorgrond (hoogstens elke 15 minuten). Fouten: laatste lijst houden.
     func refreshIfDue() {
         #if os(iOS) || os(macOS)
@@ -117,6 +135,8 @@ struct AdBanner: View {
             .accessibilityLabel(ad.title.isEmpty ? L("ad.label") : "\(L("ad.label")): \(ad.title)")
             .accessibilityHint(L("ad.hint"))
             .transition(.opacity)
+            .onAppear { store.recordView(ad) }
+            .onChange(of: ad.id) { _, _ in store.recordView(ad) }
         }
         #endif
     }
@@ -143,7 +163,7 @@ struct AdImage: View {
             req.setValue(Brand.userAgent, forHTTPHeaderField: "User-Agent")
             guard let (d, resp) = try? await URLSession.shared.data(for: req),
                   (resp as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false,
-                  d.count <= 5 * 1024 * 1024 else { return }
+                  d.count <= 12 * 1024 * 1024 else { return }
             AdImageCache.shared.setObject(d as NSData, forKey: url as NSURL, cost: d.count)
             withAnimation(.easeIn(duration: 0.2)) { data = d }
         }
@@ -153,7 +173,7 @@ struct AdImage: View {
 enum AdImageCache {
     static let shared: NSCache<NSURL, NSData> = {
         let c = NSCache<NSURL, NSData>()
-        c.totalCostLimit = 20 * 1024 * 1024
+        c.totalCostLimit = 40 * 1024 * 1024
         return c
     }()
 }
