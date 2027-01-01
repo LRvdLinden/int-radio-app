@@ -14,7 +14,8 @@ struct PlayerView: View {
     @EnvironmentObject private var library: Library
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
-    @State private var showInfo = false
+    /// Zender waarvan de info open is (de zender die speelt, of een zender uit Vergelijkbare zenders)
+    @State private var infoStation: Station?
     #if os(tvOS)
     /// Apple TV: slaaptimer als keuzelijst (een Menu werkt op tv niet prettig met de focus)
     @State private var showSleep = false
@@ -42,14 +43,14 @@ struct PlayerView: View {
                 EmptyStateView(symbol: "radio", title: L("player.nothing"), message: L("player.nothingHint"))
             }
         }
-        .infoPresentation(isPresented: $showInfo) {
-            if let s = player.station {
+        .infoPresentation(isPresented: Binding(get: { infoStation != nil }, set: { if !$0 { infoStation = nil } })) {
+            if let s = infoStation {
                 NavStack {
                     StationDetailView(station: s)
                         #if !os(tvOS)
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
-                                Button(L("action.done")) { showInfo = false }
+                                Button(L("action.done")) { infoStation = nil }
                             }
                         }
                         #endif
@@ -89,6 +90,11 @@ struct PlayerView: View {
                     #endif
                     SimilarStationsRow(station: s)
                         .padding(.bottom, tvScaled(40))
+                        // de speler heeft geen navigatiestapel: "Info" in het contextmenu van een kaart opent
+                        // de zenderinfo hier (anders deed die knop niets)
+                        .environment(\.navigate, RouteNavigator(push: { route in
+                            if case .station(let st) = route { infoStation = st }
+                        }))
                 }
             }
             #if !os(tvOS)
@@ -304,7 +310,7 @@ struct PlayerView: View {
             #endif
             #endif
 
-            actionButton("info.circle", title: L("player.stationInfo"), tint: .white) { showInfo = true }
+            actionButton("info.circle", title: L("player.stationInfo"), tint: .white) { infoStation = s }
         }
         .frame(maxWidth: .infinity)
     }
