@@ -8,18 +8,24 @@ struct TunrWatchApp: App {
     @StateObject private var player = WatchPlayer.shared
     @StateObject private var phone = PhoneLink.shared
     @Environment(\.scenePhase) private var phase
+    /// Pagina (0 Nu speelt, 1 Bibliotheek, 2 Ontdekken, 3 Instellingen); in de schermafbeeldingsmodus de gevraagde
+    @State private var page = WatchScreenshot.page
 
     init() {
-        PhoneLink.shared.start()
+        if WatchScreenshot.isActive {
+            Task { @MainActor in WatchScreenshot.prepare() }
+        } else {
+            PhoneLink.shared.start()
+        }
     }
 
     var body: some Scene {
         WindowGroup {
-            TabView {
-                NavigationStack { NowPlayingPage() }
-                NavigationStack { LibraryPage() }
-                NavigationStack { DiscoverPage() }
-                NavigationStack { SettingsPage() }
+            TabView(selection: $page) {
+                NavigationStack { NowPlayingPage() }.tag(0)
+                NavigationStack { LibraryPage() }.tag(1)
+                NavigationStack { DiscoverPage() }.tag(2)
+                NavigationStack { SettingsPage() }.tag(3)
             }
             .tabViewStyle(.verticalPage)
             .tint(WTheme.accent)
@@ -28,7 +34,7 @@ struct TunrWatchApp: App {
             .environmentObject(phone)
         }
         .onChange(of: phase) { _, p in
-            if p == .active {
+            if p == .active, !WatchScreenshot.isActive {
                 WatchStats.pingIfDue()
                 PhoneLink.shared.refresh()
             }

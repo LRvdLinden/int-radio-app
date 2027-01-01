@@ -53,12 +53,26 @@ final class WatchStore: ObservableObject {
         ) { [weak self] _ in
             Task { @MainActor in self?.loadFromCloud() }
         }
+        // schermafbeeldingsmodus: niets uit iCloud of van vorige starts (WatchScreenshot zet de lijsten)
+        if WatchScreenshot.isActive {
+            favorites = []; recents = []; watchRecents = []; countryCode = ""
+            return
+        }
         _ = cloud.synchronize()
         loadFromCloud()
     }
 
+    /// Schermafbeeldingsmodus: lijsten en land alleen in het geheugen (niet bewaren, niet naar iCloud)
+    func applyScreenshot(country: String, favorites favs: [WStation], recents rec: [WStation]) {
+        countryCode = country
+        favorites = favs
+        recents = rec
+        watchRecents = []
+    }
+
     /// iCloud: alleen gebruiken als de iPhone (nog) niets stuurde of iCloud nieuwer is
     private func loadFromCloud() {
+        guard !WatchScreenshot.isActive else { return }
         let favs = WJSON.stations(cloud.data(forKey: K.favorites))
         if !favs.isEmpty, cloud.double(forKey: K.favoritesStamp) >= defaults.double(forKey: K.favoritesStamp) {
             setFavorites(favs, stamp: cloud.double(forKey: K.favoritesStamp))
@@ -70,6 +84,7 @@ final class WatchStore: ObservableObject {
 
     /// Gegevens van de iPhone (WatchConnectivity)
     func apply(phoneContext ctx: [String: Any]) {
+        guard !WatchScreenshot.isActive else { return }
         if let d = ctx["favorites"] as? Data {
             setFavorites(WJSON.stations(d), stamp: ctx["favoritesStamp"] as? Double ?? Date().timeIntervalSince1970)
         }

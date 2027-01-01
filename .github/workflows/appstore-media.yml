@@ -4,7 +4,8 @@ name: App Store media
 # 1. bouwt Tunr voor de iOS- en tvOS-simulator en de Mac (zonder ondertekening);
 # 2. start de app per scène met `-TunrScreenshot <scène>` (apple/Shared/App/ScreenshotMode.swift: Engels, land NL,
 #    geen intro, ping of iCloud) en maakt opnames: iPhone 16 Pro Max (6,9"), iPhone 16 Pro (6,3"),
-#    iPad Pro 13-inch (M4), Apple TV 4K en het Mac-venster;
+#    iPad Pro 13-inch (M4), Apple TV 4K, het Mac-venster en de Watch-app op een Apple Watch Ultra 3 (49mm)
+#    (apple/Watch/WatchScreenshot.swift; zonder Ultra 3-simulator een Ultra 2: het scherm komt in een getekend Ultra-frame);
 # 3. tools/make_appstore_media.py zet ze op maat met kop en rand (+ icoon, Apple TV-merkafbeeldingen, promobanner);
 # 4. pusht de map appstore/ als één commit naar de branch appstore-media (geforceerd).
 # Geen artefacten of releases.
@@ -12,8 +13,8 @@ on:
   workflow_dispatch:
     inputs:
       devices:
-        description: "Toestellen (kommagescheiden): iphone69,iphone63,ipad13,appletv,mac"
-        default: "iphone69,iphone63,ipad13,appletv,mac"
+        description: "Toestellen (kommagescheiden): iphone69,iphone63,ipad13,appletv,mac,watchultra3"
+        default: "iphone69,iphone63,ipad13,appletv,mac,watchultra3"
       wait:
         description: "Seconden wachten per scène (gegevens komen live van Radio Browser/iTunes)"
         default: "15"
@@ -34,13 +35,15 @@ concurrency:
 env:
   BUNDLE_ID: nl.lrvdlinden.tunr
   TARGET: ${{ github.event.inputs.target || 'appstore' }}
-  DEVICES: ${{ github.event.inputs.target == 'site' && 'iphone63,mac' || github.event.inputs.devices || 'iphone69,iphone63,ipad13,appletv,mac' }}
+  DEVICES: ${{ github.event.inputs.target == 'site' && 'iphone63,mac' || github.event.inputs.devices || 'iphone69,iphone63,ipad13,appletv,mac,watchultra3' }}
   LANGS: ${{ github.event.inputs.target == 'site' && 'nl en' || 'en' }}
   WAIT: ${{ github.event.inputs.wait || '15' }}
   # scènes per soort toestel (gelijk aan DEVICES in tools/make_appstore_media.py)
   SCENES_PHONE: ${{ github.event.inputs.target == 'site' && 'discover browse player map podcasts library' || 'discover player map search podcasts library' }}
   SCENES_MAC: ${{ github.event.inputs.target == 'site' && 'discover' || 'discover player map podcasts library' }}
   SCENES_TV: "discover player browse podcasts search"
+  SCENES_WATCH: "nowplaying library discover"
+  WATCH_BUNDLE_ID: nl.lrvdlinden.tunr.watchkitapp
 
 jobs:
   media:
@@ -62,7 +65,7 @@ jobs:
           brew install xcodegen
           xcodegen generate
 
-      - name: Bouwen (iOS-simulator, tvOS-simulator, macOS)
+      - name: Bouwen (iOS-simulator, tvOS-simulator, macOS, watchOS-simulator)
         working-directory: apple
         run: |
           set -o pipefail
@@ -78,10 +81,17 @@ jobs:
           if has iphone69 || has iphone63 || has ipad13; then build 'generic/platform=iOS Simulator' ios; fi
           if has appletv; then build 'generic/platform=tvOS Simulator' tvos; fi
           if has mac; then build 'generic/platform=macOS' macos; fi
-          ls -d build/dd/Build/Products/*/Tunr.app
+          if has watchultra3; then
+            echo "::group::build watchOS"
+            xcodebuild build -project Tunr.xcodeproj -scheme TunrWatch -configuration Debug \
+              -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/dd \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO > build-watchos.log 2>&1 || { grep -E "error:" build-watchos.log | sort -u | head -80; tail -40 build-watchos.log; exit 1; }
+            echo "::endgroup::"
+          fi
+          ls -d build/dd/Build/Products/*/Tunr.app build/dd/Build/Products/*/TunrWatch.app 2>/dev/null || true
 
       - name: Opnames in de simulators
-        if: contains(env.DEVICES, 'iphone') || contains(env.DEVICES, 'ipad') || contains(env.DEVICES, 'appletv')
+        if: contains(env.DEVICES, 'iphone') || contains(env.DEVICES, 'ipad') || contains(env.DEVICES, 'appletv') || contains(env.DEVICES, 'watch')
         run: |
           RAW="$RUNNER_TEMP/raw"; mkdir -p "$RAW"
           P=apple/build/dd/Build/Products
@@ -106,6 +116,7 @@ jobs:
 
           shoot() {  # $1 = naam in de uitvoer, $2 = runtime-platform, $3 = app, $4 = scènes, $5.. = toesteltype(n)
             local dev=$1 plat=$2 app=$3 scenes=$4; shift 4
+            local bid="$BUNDLE_ID"; [ "$plat" = "watchOS" ] && bid="$WATCH_BUNDLE_ID"
             local rt; rt=$(runtime "$plat"); local dt; dt=$(devtype "$@")
             if [ -z "$rt" ] || [ -z "$dt" ]; then echo "::warning::$dev: geen runtime/toesteltype ($plat / $*)"; return 0; fi
             echo "::group::$dev ($dt, $rt)"
@@ -119,12 +130,12 @@ jobs:
             fi
             xcrun simctl install "$udid" "$app"
             # opwarmen: caches (landen, iconentabel, logo's) vullen
-            xcrun simctl launch --terminate-running-process "$udid" "$BUNDLE_ID" -TunrScreenshot discover > /dev/null || true
+            xcrun simctl launch --terminate-running-process "$udid" "$bid" -TunrScreenshot "${scenes%% *}" > /dev/null || true
             sleep 25
             for lang in $LANGS; do
             out="$RAW"; [ "$TARGET" = site ] && out="$RAW/$lang" && mkdir -p "$out"
             for s in $scenes; do
-              xcrun simctl launch --terminate-running-process "$udid" "$BUNDLE_ID" -TunrScreenshot "$s" -TunrScreenshotLang "$lang" > /dev/null \
+              xcrun simctl launch --terminate-running-process "$udid" "$bid" -TunrScreenshot "$s" -TunrScreenshotLang "$lang" > /dev/null \
                 || echo "::warning::$dev-$s: starten mislukt"
               sleep "$WAIT"
               [ "$s" = "player" ] && sleep 6   # stream + nu-speelt-titel + albumhoes
@@ -133,7 +144,7 @@ jobs:
                 || echo "::warning::$dev-$s: geen opname"
             done
             done
-            xcrun simctl terminate "$udid" "$BUNDLE_ID" || true
+            xcrun simctl terminate "$udid" "$bid" || true
             xcrun simctl shutdown "$udid" || true
             xcrun simctl delete "$udid" || true
             echo "::endgroup::"
@@ -145,6 +156,10 @@ jobs:
           if has iphone63; then shoot iphone63 iOS "$IOS_APP" "$SCENES_PHONE" "iPhone 16 Pro"; fi
           if has ipad13; then shoot ipad13 iOS "$IOS_APP" "$SCENES_PHONE" "iPad Pro 13-inch (M4)" "iPad Pro (13-inch)"; fi
           if has appletv; then shoot appletv tvOS "$TV_APP" "$SCENES_TV" "Apple TV 4K (3rd generation)" "Apple TV 4K"; fi
+          WATCH_APP="$P/Debug-watchsimulator/TunrWatch.app"
+          if has watchultra3 && [ "$TARGET" != site ]; then
+            shoot watchultra3 watchOS "$WATCH_APP" "$SCENES_WATCH" "Apple Watch Ultra 3 (49mm)" "Apple Watch Ultra 2 (49mm)" "Apple Watch Ultra"
+          fi
           ls -la "$RAW"
 
       - name: Opnames op de Mac

@@ -6,7 +6,8 @@
 
 De ruwe opnames maakt de workflow *App Store media* (.github/workflows/appstore-media.yml): de app start in de
 simulator / op de Mac met `-TunrScreenshot <scène>` (apple/Shared/App/ScreenshotMode.swift) en wordt gefotografeerd.
-Bestandsnamen: `<toestel>-<scène>.png`, toestel = iphone69 | iphone63 | ipad13 | mac | appletv.
+Bestandsnamen: `<toestel>-<scène>.png`, toestel = iphone69 | iphone63 | ipad13 | mac | appletv | watchultra3.
+De Watch-opnames komen uit de Watch-app met `-TunrScreenshot <scène>` (apple/Watch/WatchScreenshot.swift).
 
 Uitvoer (PNG, zonder alfakanaal, exact de maten van App Store Connect):
   <out>/iphone-6.9/NN-<scène>.png   1320 × 2868   (iPhone 16 Pro Max)
@@ -14,6 +15,7 @@ Uitvoer (PNG, zonder alfakanaal, exact de maten van App Store Connect):
   <out>/ipad-13/NN-<scène>.png      2064 × 2752
   <out>/mac/NN-<scène>.png          2880 × 1800
   <out>/appletv/NN-<scène>.png      3840 × 2160
+  <out>/watch-ultra-3/NN-<scène>.png 422 × 514    (Apple Watch Ultra 3: kop + getekend Ultra-horloge)
   <out>/icon-1024.png               1024 × 1024 (App Store-icoon iOS/macOS)
   <out>/appletv-brand/*.png         Apple TV-icoon (1280×768, 400×240, 800×480) en Top Shelf (gewoon + breed, 1x/2x)
   <out>/promo/promo-1920x1080.png   promotiebanner
@@ -41,6 +43,14 @@ DEVICES = {
     "ipad13": ("ipad-13", (2064, 2752), "tablet", ["discover", "player", "map", "search", "podcasts", "library"]),
     "mac": ("mac", (2880, 1800), "mac", ["discover", "player", "map", "podcasts", "library"]),
     "appletv": ("appletv", (3840, 2160), "tv", ["discover", "player", "browse", "podcasts", "search"]),
+    "watchultra3": ("watch-ultra-3", (422, 514), "watch", ["nowplaying", "library", "discover"]),
+}
+
+# Apple Watch: korte koppen (klein scherm), scènes van de Watch-app
+WATCH_CAPTIONS = {
+    "nowplaying": ("Radio on\nyour wrist", "Control your iPhone or play on the Watch"),
+    "library": ("Favourites\nat a glance", "Synced from your iPhone"),
+    "discover": ("Discover\non the go", "Popular stations in your country"),
 }
 
 CAPTIONS = {
@@ -268,6 +278,108 @@ def compose_portrait(shot, kind, size, scene):
     return place_with_shadow(img, frame, x, y, radius)
 
 
+def watch_frame(shot, screen_w, s):
+    """Getekend Apple Watch Ultra-horloge (geen foto van Apple): titanium kast met opstaande rand, platte
+    saffierkristal, Digital Crown met beschermrand en zijknop rechts, oranje actieknop links, korte bandaanzet."""
+    shot = shot.convert("RGBA")
+    sw = screen_w
+    sh = round(shot.height * sw / shot.width)
+    r_screen = int(sw * 0.205)
+    bezel = int(sw * 0.075)                 # zwarte rand rond het scherm
+    rim = int(sw * 0.055)                   # titanium rand
+    cw, ch = sw + 2 * (bezel + rim), sh + 2 * (bezel + rim)
+    side = int(sw * 0.11)                   # ruimte voor kroon/knoppen
+    band = int(ch * 0.10)                   # bandaanzet boven en onder
+    W, H = cw + 2 * side, ch + 2 * band
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    x0, y0 = side, band
+    d = ImageDraw.Draw(img)
+    # bandaanzet (donker, iets smaller dan de kast, loopt weg naar boven/onder)
+    bw = int(cw * 0.74)
+    bx = x0 + (cw - bw) // 2
+    for top in (True, False):
+        strap = Image.new("RGBA", (bw, band + ch // 6), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(strap)
+        sd.rounded_rectangle([0, 0, bw - 1, strap.height - 1], int(bw * 0.08), fill=(0x2A, 0x2A, 0x30, 255))
+        # ribbels van een Ocean/Alpine-achtige band
+        for k in range(1, 4):
+            yy = int(strap.height * k / 5)
+            sd.line([(int(bw * 0.1), yy), (int(bw * 0.9), yy)], fill=(0x36, 0x36, 0x3D, 255), width=max(1, s))
+        fade = Image.linear_gradient("L").resize((bw, strap.height))
+        if not top:
+            fade = fade.transpose(Image.FLIP_TOP_BOTTOM)
+        strap.putalpha(ImageChops.multiply(strap.getchannel("A"), fade.point(lambda v: min(255, int(v * 1.6)))))
+        img.alpha_composite(strap, (bx, 0 if top else H - strap.height))
+    # kroon en zijknop (rechts), beschermrand om de kroon
+    cx = x0 + cw
+    guard = [cx - int(side * 0.2), y0 + int(ch * 0.20), cx + int(side * 0.55), y0 + int(ch * 0.52)]
+    d.rounded_rectangle(guard, int(side * 0.25), fill=(0x9A, 0x9A, 0xA0, 255))
+    crown = [cx + int(side * 0.35), y0 + int(ch * 0.27), cx + int(side * 0.92), y0 + int(ch * 0.45)]
+    d.rounded_rectangle(crown, int(side * 0.18), fill=(0xB8, 0xB8, 0xBE, 255))
+    for k in range(1, 6):  # kartels
+        yy = crown[1] + (crown[3] - crown[1]) * k // 6
+        d.line([(crown[0] + s, yy), (crown[2] - s, yy)], fill=(0x8C, 0x8C, 0x92, 255), width=max(1, s))
+    d.ellipse([crown[2] - int(side * 0.16), (crown[1] + crown[3]) // 2 - int(side * 0.09),
+               crown[2] - int(side * 0.02), (crown[1] + crown[3]) // 2 + int(side * 0.09)], fill=ACCENT + (255,))
+    d.rounded_rectangle([cx - int(side * 0.1), y0 + int(ch * 0.60), cx + int(side * 0.38), y0 + int(ch * 0.78)],
+                        int(side * 0.18), fill=(0xA6, 0xA6, 0xAC, 255))
+    # actieknop (oranje) links
+    d.rounded_rectangle([x0 - int(side * 0.38), y0 + int(ch * 0.24), x0 + int(side * 0.1), y0 + int(ch * 0.46)],
+                        int(side * 0.18), fill=(0xFF, 0x6A, 0x1A, 255))
+    # kast: titanium met verloop
+    case = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    # diagonaal verloop (licht linksboven → donkerder rechtsonder), zonder lege hoeken
+    v = Image.linear_gradient("L")
+    grad = ImageChops.add(v, v.rotate(90), scale=2).transpose(Image.FLIP_LEFT_RIGHT).resize((cw, ch), Image.BICUBIC)
+    metal = Image.merge("RGB", [grad.point(lambda v, a=a, b=b: int(a + (b - a) * v / 255)) for a, b in
+                                ((0xC9, 0x7E), (0xC9, 0x7E), (0xCE, 0x84))])
+    r_case = r_screen + bezel + rim
+    case.paste(metal.convert("RGBA"), (0, 0), rounded_mask((cw, ch), r_case))
+    cd = ImageDraw.Draw(case)
+    lw = max(1, s)
+    cd.rounded_rectangle([lw, lw, cw - 1 - lw, ch - 1 - lw], r_case, outline=(255, 255, 255, 110), width=lw)
+    # opstaande rand rond het glas
+    cd.rounded_rectangle([rim - lw * 2, rim - lw * 2, cw - rim + lw * 2 - 1, ch - rim + lw * 2 - 1],
+                         r_screen + bezel + lw * 2, fill=(0x6E, 0x6E, 0x74, 255))
+    cd.rounded_rectangle([rim, rim, cw - rim - 1, ch - rim - 1], r_screen + bezel, fill=(0, 0, 0, 255))
+    img.alpha_composite(case, (x0, y0))
+    # scherm
+    screen = shot.resize((sw, sh), Image.LANCZOS)
+    img.paste(screen, (x0 + rim + bezel, y0 + rim + bezel), ImageChops.multiply(rounded_mask((sw, sh), r_screen), screen.getchannel("A")))
+    # glans op het saffierkristal
+    gloss = Image.new("RGBA", (cw - 2 * rim, ch - 2 * rim), (0, 0, 0, 0))
+    ImageDraw.Draw(gloss).polygon([(0, 0), (int(gloss.width * 0.55), 0), (0, int(gloss.height * 0.42))], fill=(255, 255, 255, 18))
+    gloss.putalpha(ImageChops.multiply(gloss.getchannel("A"), rounded_mask(gloss.size, r_screen + bezel)))
+    img.alpha_composite(gloss, (x0 + rim, y0 + rim))
+    return img, (x0, y0, x0 + cw, y0 + ch), r_case
+
+
+def compose_watch(shot, size, scene):
+    """Apple Watch (422 × 514): kop + subregel boven een getekend Ultra-horloge; getekend op 4× en verkleind."""
+    S = 4
+    W, H = size[0] * S, size[1] * S
+    title, sub = WATCH_CAPTIONS[scene]
+    img = background(W, H, (0.5, 0.0))
+    text_bottom = draw_text_block(img, 22 * S, title, sub, 31 * S, 13 * S, int(W * 0.9), sub_w=int(W * 0.92))
+    bar_w, bar_h = 44 * S, 3 * S
+    img.paste(gradient_bar(bar_w, bar_h), ((W - bar_w) // 2, int(text_bottom + 7 * S)))
+    top = int(text_bottom + 7 * S + bar_h + 12 * S)
+    avail_h = H - top - 6 * S
+    # schermbreedte zodat de kast (zonder bandaanzet) in de ruimte past
+    ratio = shot.height / shot.width
+    screen_w = int(avail_h / (ratio + 2 * (0.075 + 0.055)) * 0.98)
+    screen_w = min(screen_w, int(W * 0.56))
+    frame, case_box, r_case = watch_frame(shot, screen_w, S)
+    fx = (W - frame.width) // 2 + int(screen_w * 0.02)
+    fy = top - case_box[1] + max(0, (avail_h - (case_box[3] - case_box[1])) // 2)
+    base = img.convert("RGBA")
+    box = (fx + case_box[0], fy + case_box[1], fx + case_box[2], fy + case_box[3])
+    base = Image.alpha_composite(base, shadow_layer((W, H), box, r_case, 22 * S, ACCENT, 80, 4 * S))
+    base = Image.alpha_composite(base, shadow_layer((W, H), (box[0], box[1] + 6 * S, box[2], box[3] + 6 * S), r_case, 10 * S, (0, 0, 0), 190))
+    base.alpha_composite(frame, (fx, fy))
+    return base.convert("RGB").resize(size, Image.LANCZOS)
+
+
 def compose_mac(shot, size, scene):
     W, H = size
     title, sub = WIDE_CAPTIONS[scene]
@@ -421,6 +533,17 @@ def promo(raws, size=(1920, 1080)):
 def demo_raw(device, scene, size):
     """Proefopname: liefst een echte schermafbeelding van de webspeler (docs/screenshots), anders een schets."""
     W, H = size
+    if device == "watchultra3":
+        img = Image.new("RGB", (W, H), (0, 0, 0))
+        d = ImageDraw.Draw(img)
+        d.text((W * 0.08, H * 0.05), "Tunr", font=font("black", W // 11), fill=ACCENT)
+        for i in range(4):
+            y = int(H * (0.2 + i * 0.19))
+            d.rounded_rectangle([W * 0.05, y, W * 0.95, y + H * 0.16], int(W * 0.05), fill=SURFACE)
+            d.rounded_rectangle([W * 0.09, y + H * 0.025, W * 0.09 + H * 0.11, y + H * 0.135], int(W * 0.03), fill=(0x2A, 0x2A, 0x30))
+            d.text((W * 0.09 + H * 0.14, y + H * 0.05), f"Station {i + 1}", font=font("semibold", W // 16), fill=TEXT)
+        d.text((W * 0.06, H * 0.955), f"DEMO {scene}", font=font("semibold", W // 26), fill=ACCENT)
+        return img
     shots = ROOT / "docs/screenshots"
     pick = {"discover": "web_discover", "browse": "web_browse", "map": "web_map", "search": "web_search",
             "player": "web_full", "library": "web_library", "podcasts": "web_browse"}[scene]
@@ -445,7 +568,7 @@ def demo_raw(device, scene, size):
 
 
 DEMO_SIZES = {"iphone69": (1320, 2868), "iphone63": (1206, 2622), "ipad13": (2064, 2752),
-              "mac": (2880, 1856), "appletv": (3840, 2160)}
+              "mac": (2880, 1856), "appletv": (3840, 2160), "watchultra3": (422, 514)}
 
 
 # ---------------------------------------------------------------- hoofdprogramma
@@ -511,6 +634,8 @@ def main():
                 img = compose_portrait(shot, kind, size, scene)
             elif kind == "mac":
                 img = compose_mac(shot, size, scene)
+            elif kind == "watch":
+                img = compose_watch(shot, size, scene)
             else:
                 img = compose_tv(shot, size, scene)
             n += 1

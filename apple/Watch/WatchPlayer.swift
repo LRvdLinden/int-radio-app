@@ -40,6 +40,13 @@ final class WatchPlayer: NSObject, ObservableObject {
         setupRemote()
     }
 
+    /// Schermafbeeldingsmodus: zender in Nu speelt tonen alsof hij speelt, zonder geluid of sessie
+    func showForScreenshot(_ s: WStation) {
+        station = s
+        streamTitle = ""
+        state = .playing
+    }
+
     func play(_ s: WStation, queue list: [WStation]) {
         queue = list.contains(s) ? list : [s] + list
         if station == s, state == .paused || state == .failed { resume(); return }
