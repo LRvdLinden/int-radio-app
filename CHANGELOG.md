@@ -4,6 +4,22 @@ Alle wijzigingen per build, met de versie erbij. Buildnummers zijn één doorlop
 
 Ook online: de pagina *changelog* op de website.
 
+## Build 57 · versie 1.0.0
+_2027-01-01_
+
+**Opgelost**
+
+- Op de Apple TV opent de info van een zender of aflevering vanuit de speler weer schermvullend in plaats van als klein, onleesbaar venster. _(Apple TV)_  
+  <sub>On Apple TV, station and episode info opened from the player now fills the screen instead of showing as a small, cramped window.</sub>
+- In de speler opent "Info" bij Vergelijkbare zenders nu echt de info van die zender. _(iPhone, iPad, Mac, Apple TV)_  
+  <sub>In the player, "Info" on Similar stations now actually opens that station's info.</sub>
+- De knoppen Afspelen, Pauze en Info breken hun tekst niet meer af over twee regels. _(iPhone, iPad, Mac, Apple TV)_  
+  <sub>The Play, Pause and Info buttons no longer wrap their text over two lines.</sub>
+- Bibliotheek: na het verwijderen van favorieten blijft de knop Klaar zichtbaar, zodat je het bewerken altijd kunt afsluiten. _(iPhone, iPad)_  
+  <sub>Library: after removing favourites, the Done button stays visible so you can always finish editing.</sub>
+- Een aanbeveling op het eerste scherm verschijnt nu meteen, niet pas na het wisselen van scherm. _(Windows)_  
+  <sub>A recommendation on the first screen now shows right away, not only after switching screens.</sub>
+
 ## Build 56 · versie 1.0.0
 _2026-12-11_
 

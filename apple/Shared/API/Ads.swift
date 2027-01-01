@@ -3,7 +3,7 @@ import ImageIO
 
 // Advertenties (tunr-beheer/docs/CONTRACT.md, Advertenties). Lijst van `{statsURL}/functions/v1/ads`, beheerd in
 // beheer.tunr.online. Drie plekken met een vast formaat: discover (1200×300), player (1200×200), library (1200×300).
-// Geen install-id, geen tracking: alleen een klik telt anoniem via de doorstuurlink `url`. Niet op Apple TV,
+// Geen install-id, geen tracking: alleen een weergave (`?view=`, max. 1× per 10 min) en een klik (doorstuurlink `url`) tellen anoniem. Niet op Apple TV,
 // Apple Watch en CarPlay. Geen actieve advertentie = de plek is onzichtbaar.
 
 struct Ad: Decodable, Identifiable, Equatable {

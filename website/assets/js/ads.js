@@ -1,6 +1,6 @@
 // Tunr (webspeler en Windows-app): advertenties (tunr-beheer/docs/CONTRACT.md, Advertenties). Lijst van {stats.url}/functions/v1/ads, beheerd in
 // beheer.tunr.online. Plekken: discover (1200×300), player (1200×200), library (1200×300). Geen id, cookie of
-// tracking: alleen een klik telt anoniem via de doorstuurlink. Een GIF beweegt gewoon (img).
+// tracking: alleen een weergave (?view=, max. 1× per 10 min) en een klik (doorstuurlink) tellen anoniem. Een GIF beweegt gewoon (img).
 // T.ads.slot(spot) geeft de HTML van de plek; na het laden worden lege plekken op de pagina gevuld.
 (function () {
   var T = window.T = window.T || {};
