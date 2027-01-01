@@ -444,6 +444,8 @@ struct EpisodeDetailView: View {
             } label: {
                 Label(playTitle(status), systemImage: isCurrent && player.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: tvScaled(16), weight: .bold))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                     .padding(.horizontal, tvScaled(26))
                     .padding(.vertical, tvScaled(12))
             }

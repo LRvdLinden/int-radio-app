@@ -115,6 +115,8 @@ struct StationDetailView: View {
                 Label(isCurrent && player.isPlaying ? L("player.pause") : L("player.play"),
                       systemImage: isCurrent && player.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: tvScaled(16), weight: .bold))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                     .padding(.horizontal, tvScaled(26))
                     .padding(.vertical, tvScaled(12))
             }

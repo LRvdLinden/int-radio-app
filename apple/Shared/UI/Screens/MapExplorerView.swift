@@ -1040,6 +1040,8 @@ struct MapExplorerView: View {
                         Label(player.station?.id == s.id && player.isPlaying ? L("player.pause") : L("player.play"),
                               systemImage: player.station?.id == s.id && player.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: tvScaled(14), weight: .bold))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                             .padding(.horizontal, tvScaled(16))
                             .padding(.vertical, tvScaled(8))
                     }
@@ -1047,6 +1049,8 @@ struct MapExplorerView: View {
                     Button { navigate(.station(s)) } label: {
                         Label(L("action.info"), systemImage: "info.circle")
                             .font(.system(size: tvScaled(14), weight: .bold))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                             .padding(.horizontal, tvScaled(12))
                             .padding(.vertical, tvScaled(8))
                     }
