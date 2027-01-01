@@ -4,6 +4,19 @@ Alle wijzigingen per build, met de versie erbij. Buildnummers zijn één doorlop
 
 Ook online: de pagina *changelog* op de website.
 
+## Build 58 · versie 1.0.0
+_2027-01-01_
+
+**Verbeterd**
+
+- Kleine verbeteringen. _(Android, Android TV, Wear OS)_  
+  <sub>Minor improvements.</sub>
+
+**Opgelost**
+
+- Filteren in een zenderlijst: "Geen resultaten" als er niets gevonden wordt, en in de Top 100 blijven de rangnummers kloppen. _(iPhone, iPad, Mac)_  
+  <sub>Filtering a station list: "No results" when nothing matches, and in the Top 100 the rank numbers stay correct.</sub>
+
 ## Build 57 · versie 1.0.0
 _2027-01-01_
 

@@ -19,16 +19,28 @@ struct StationGridView: View {
         #endif
     }
 
-    private var stations: [Station] {
-        let list: [Station]
+    /// Hele lijst (zonder filter)
+    private var allStations: [Station] {
         switch source {
-        case .favorites: list = library.favorites
-        case .recents: list = library.recents
-        default: list = state.value ?? []
+        case .favorites: return library.favorites
+        case .recents: return library.recents
+        default: return state.value ?? []
         }
+    }
+
+    private func matches(_ s: Station, _ q: String) -> Bool {
+        s.name.localizedCaseInsensitiveContains(q) || s.tags.localizedCaseInsensitiveContains(q)
+    }
+
+    /// Lijst na het filter
+    private var stations: [Station] { rankedStations.map(\.station) }
+
+    /// Na het filter, met de plaats in de hele lijst (Top 100: het rangnummer blijft gelijk als je filtert)
+    private var rankedStations: [(rank: Int, station: Station)] {
+        let all = allStations.enumerated().map { (rank: $0.offset + 1, station: $0.element) }
         let q = filter.trimmingCharacters(in: .whitespaces)
-        guard !q.isEmpty else { return list }
-        return list.filter { $0.name.localizedCaseInsensitiveContains(q) || $0.tags.localizedCaseInsensitiveContains(q) }
+        guard !q.isEmpty else { return all }
+        return all.filter { matches($0.station, q) }
     }
 
     /// Regionaam als dit een regiolijst is
@@ -103,10 +115,16 @@ struct StationGridView: View {
                             .foregroundStyle(Theme.accent)
                             .padding(.horizontal, Theme.edge)
                     }
-                    if source.isRanked {
+                    if stations.isEmpty {
+                        // filter levert niets op
+                        EmptyStateView(symbol: "magnifyingglass", title: L("search.noResults"), message: L("search.noResultsHint"))
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, tvScaled(60))
+                    } else if source.isRanked {
                         LazyVStack(spacing: 0) {
-                            ForEach(Array(stations.enumerated()), id: \.element.id) { i, s in
-                                StationRowButton(station: s, queue: stations, rank: i + 1)
+                            ForEach(rankedStations, id: \.station.id) { item in
+                                let s = item.station
+                                StationRowButton(station: s, queue: stations, rank: item.rank)
                                     .padding(.horizontal, Theme.edge)
                                 Divider().overlay(Theme.stroke).padding(.leading, Theme.edge + Theme.rowArt + tvScaled(54))
                             }

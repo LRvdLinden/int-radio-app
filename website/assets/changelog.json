@@ -1,6 +1,33 @@
 {
   "builds": [
     {
+      "build": 58,
+      "version": "1.0.0",
+      "date": "2027-01-01",
+      "items": [
+        {
+          "type": "fixed",
+          "platforms": [
+            "ios",
+            "ipados",
+            "macos"
+          ],
+          "nl": "Filteren in een zenderlijst: \"Geen resultaten\" als er niets gevonden wordt, en in de Top 100 blijven de rangnummers kloppen.",
+          "en": "Filtering a station list: \"No results\" when nothing matches, and in the Top 100 the rank numbers stay correct."
+        },
+        {
+          "type": "improved",
+          "platforms": [
+            "android",
+            "androidtv",
+            "wearos"
+          ],
+          "nl": "Kleine verbeteringen.",
+          "en": "Minor improvements."
+        }
+      ]
+    },
+    {
       "build": 57,
       "version": "1.0.0",
       "date": "2027-01-01",
