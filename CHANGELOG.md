@@ -4,6 +4,14 @@ Alle wijzigingen per build, met de versie erbij. Buildnummers zijn één doorlop
 
 Ook online: de pagina *changelog* op de website.
 
+## Build 59 · versie 1.0.0
+_2027-01-01_
+
+**Opgelost**
+
+- Apple Watch: de knoppen Favoriet en Volume in Nu speelt tonen hun icoon weer goed zichtbaar. _(Apple Watch)_  
+  <sub>Apple Watch: the Favourite and Volume buttons in Now Playing show their icons clearly again.</sub>
+
 ## Build 58 · versie 1.0.0
 _2027-01-01_
 

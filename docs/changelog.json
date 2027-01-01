@@ -1,6 +1,21 @@
 {
   "builds": [
     {
+      "build": 59,
+      "version": "1.0.0",
+      "date": "2027-01-01",
+      "items": [
+        {
+          "type": "fixed",
+          "platforms": [
+            "watchos"
+          ],
+          "nl": "Apple Watch: de knoppen Favoriet en Volume in Nu speelt tonen hun icoon weer goed zichtbaar.",
+          "en": "Apple Watch: the Favourite and Volume buttons in Now Playing show their icons clearly again."
+        }
+      ]
+    },
+    {
       "build": 58,
       "version": "1.0.0",
       "date": "2027-01-01",

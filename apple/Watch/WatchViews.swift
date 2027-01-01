@@ -204,12 +204,16 @@ struct NowPlayingPage: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .bottomBar) {
+                // wit: op watchOS 26 is de knop zelf al oranje (tint), een oranje icoon viel dan weg
                 Button { store.toggleFavorite(s) } label: {
                     Image(systemName: store.isFavorite(s) ? "heart.fill" : "heart")
+                        .foregroundStyle(.white)
                 }
                 .accessibilityLabel(Text("watch.favorite"))
                 Spacer()
-                Button { showSystem = true } label: { Image(systemName: "speaker.wave.2.fill") }
+                Button { showSystem = true } label: {
+                    Image(systemName: "speaker.wave.2.fill").foregroundStyle(.white)
+                }
                     .accessibilityLabel(Text("watch.volume"))
             }
         }
