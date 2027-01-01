@@ -49,6 +49,7 @@
 		8E1682C9B5F83565E506EEFA /* PodcastAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 383372F34C74D40469B52BC3 /* PodcastAPI.swift */; };
 		9918C1D760C6BB6839770EB5 /* StationDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE64CF4E4D061989FC68CB6F /* StationDetailView.swift */; };
 		99504E8B202215A6B93ADDF8 /* TunrIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83FC208B040F32B011D32D17 /* TunrIntents.swift */; };
+		9B05A12DD7B2129C7E933A2E /* WatchScreenshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC1B15850DE4DBEC280DB62D /* WatchScreenshot.swift */; };
 		A1AE7DF10FE1D3900AC4D90B /* ShareLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4818CB644743420120C40C6E /* ShareLinks.swift */; };
 		A6AFCE55135200F1A8BE0862 /* Navigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A06EB56A8369D95923B4DD /* Navigation.swift */; };
 		A710CD544731291B39B61954 /* Cards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F64632FBA964CF13FE8C366 /* Cards.swift */; };
@@ -206,6 +207,7 @@
 		F5842D09FDF7FDB712E66A36 /* nl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nl; path = nl.lproj/Localizable.strings; sourceTree = "<group>"; };
 		F5EC1FF3FAE19C5FD89A2825 /* WidgetSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSupport.swift; sourceTree = "<group>"; };
 		F79E0256409132D32C5B7892 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		FC1B15850DE4DBEC280DB62D /* WatchScreenshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchScreenshot.swift; sourceTree = "<group>"; };
 		FC40B1C3E9ABA6604CC3A2C6 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		FE221427859A3F933D2DECCE /* PodcastsHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastsHomeView.swift; sourceTree = "<group>"; };
 		FE63444F18ADFC5F4564C19B /* MapExplorerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapExplorerView.swift; sourceTree = "<group>"; };
@@ -348,6 +350,7 @@
 				7CF51F9702A06A1DEE33AAEB /* WatchAPI.swift */,
 				287A14C5A02FA4D69C8F0C3F /* WatchModels.swift */,
 				3F7E8AEE20D78632C49DDC4C /* WatchPlayer.swift */,
+				FC1B15850DE4DBEC280DB62D /* WatchScreenshot.swift */,
 				E5AF018BE4681336DD8DB93D /* WatchStats.swift */,
 				067386A0F5C97E4D573B3802 /* WatchStore.swift */,
 				B54F7378D3EBD43AC96C4909 /* WatchViews.swift */,
@@ -682,6 +685,7 @@
 				BBA4547F7E05D4962AA70AE2 /* WatchAPI.swift in Sources */,
 				C2DA75BE92282469E9B7F4CC /* WatchModels.swift in Sources */,
 				BAFA7A205F83AD821E41E030 /* WatchPlayer.swift in Sources */,
+				9B05A12DD7B2129C7E933A2E /* WatchScreenshot.swift in Sources */,
 				1CE8E8DB988B213ED68CF84F /* WatchStats.swift in Sources */,
 				3F83A59CD80F8DEB0FAF71EC /* WatchStore.swift in Sources */,
 				BBE05A5B91374BFA4F58AC44 /* WatchViews.swift in Sources */,
