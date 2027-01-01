@@ -44,6 +44,7 @@ LAYOUT = {
         ("appstore", "tunr/en/mac/*.png", "Apple/Mac", None),
         ("appstore", "tunr/en/appletv/*.png", "Apple/Apple TV", None),
         ("appstore", "tunr/en/appletv-brand/*.png", "Apple/Apple TV - Top Shelf & Icons", None),
+        ("appstore", "tunr/en/watch-ultra-3/*.png", "Apple/Apple Watch Ultra 3", None),
         ("appstore", "tunr/en/icon-1024.png", "Apple/App Icon", "Tunr-app-icon-1024.png"),
     ],
     "Android": [
@@ -64,7 +65,7 @@ LAYOUT = {
 }
 # onderdelen die een platform zijn (komen in presskit.json → platforms)
 PLATFORMS = ["Apple", "Android"]
-PLATFORM_NAMES = {"Apple": "iPhone, iPad, Mac, Apple TV (App Store)",
+PLATFORM_NAMES = {"Apple": "iPhone, iPad, Mac, Apple TV, Apple Watch (App Store)",
                   "Android": "Phone, tablet, Android TV (Google Play)"}
 # deze platforms moeten bestanden hebben (anders stopt het script); de rest komt mee zodra de map er is
 REQUIRED = ["Apple"]
