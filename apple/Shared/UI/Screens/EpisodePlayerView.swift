@@ -37,14 +37,16 @@ struct EpisodePlayerContent: View {
                 Button(L("action.cancel"), role: .cancel) {}
             }
             #endif
-            .sheet(isPresented: $showInfo) {
+            .infoPresentation(isPresented: $showInfo) {
                 NavStack {
                     EpisodeDetailView(episode: episode)
+                        #if !os(tvOS)
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
                                 Button(L("action.done")) { showInfo = false }
                             }
                         }
+                        #endif
                 }
                 #if os(macOS)
                 .frame(minWidth: 720, minHeight: 560)

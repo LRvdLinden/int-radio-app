@@ -42,15 +42,17 @@ struct PlayerView: View {
                 EmptyStateView(symbol: "radio", title: L("player.nothing"), message: L("player.nothingHint"))
             }
         }
-        .sheet(isPresented: $showInfo) {
+        .infoPresentation(isPresented: $showInfo) {
             if let s = player.station {
                 NavStack {
                     StationDetailView(station: s)
+                        #if !os(tvOS)
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
                                 Button(L("action.done")) { showInfo = false }
                             }
                         }
+                        #endif
                 }
                 #if os(macOS)
                 .frame(minWidth: 720, minHeight: 560)

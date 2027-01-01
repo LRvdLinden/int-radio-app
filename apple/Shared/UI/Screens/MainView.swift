@@ -199,3 +199,19 @@ struct PlayerPresentation: ViewModifier {
         #endif
     }
 }
+
+/// Info van een zender of aflevering vanuit de speler: op Apple TV schermvullend (een blad is op tv een smal kaartje
+/// in het midden, dan valt alles in elkaar; Menu sluit het), elders een blad.
+extension View {
+    @ViewBuilder
+    func infoPresentation<Sheet: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Sheet) -> some View {
+        #if os(tvOS)
+        fullScreenCover(isPresented: isPresented) {
+            content()
+                .background(Theme.bg.ignoresSafeArea())
+        }
+        #else
+        sheet(isPresented: isPresented, content: content)
+        #endif
+    }
+}
