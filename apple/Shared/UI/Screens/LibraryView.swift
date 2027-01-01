@@ -68,6 +68,9 @@ struct LibraryView: View {
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         .environment(\.editMode, $editMode)
+        .onChange(of: library.favorites.isEmpty) { _, empty in
+            if empty { editMode = .inactive }
+        }
         #elseif os(macOS)
         .navigationTitle(L("tab.library"))
         #endif
@@ -92,7 +95,8 @@ struct LibraryView: View {
             #endif
             Spacer()
             #if os(iOS)
-            if segment == .favorites, library.favorites.count > 1 {
+            // ook tijdens bewerken zichtbaar (anders verdwijnt "Klaar" als er nog 1 favoriet over is)
+            if segment == .favorites, library.favorites.count > 1 || (editMode.isEditing && !library.favorites.isEmpty) {
                 Button(editMode.isEditing ? L("action.done") : L("action.edit")) {
                     withAnimation { editMode = editMode.isEditing ? .inactive : .active }
                 }
