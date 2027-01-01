@@ -115,8 +115,8 @@ Tunr is a free radio and podcast app: every radio station in the world, on every
 
 Key facts
   - 50,000+ radio stations from 200+ countries, plus the most popular podcasts
-  - Available for iPhone, iPad, Mac, Apple TV, CarPlay, Android, Android TV,
-    Android Auto and the web (web player at {SITE}/web/)
+  - Available for iPhone, iPad, Mac, Apple TV, Apple Watch, CarPlay, Android,
+    Android TV, Android Auto, Wear OS and Windows
   - Free, no account, no ads
   - Search, browse by country or genre, or explore stations on a world map
 
